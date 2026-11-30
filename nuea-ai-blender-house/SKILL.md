@@ -351,11 +351,12 @@ is read from it is what gets ordered (a take-off script measures it headless). R
 (28–31 ต.ค. 69). Read `references/working-economy.md` and `references/construction-method.md` before the first stage.
 
 **Hand-over to a BOQ.** The companion skill `nuea-ai-boq-takeoff` turns this model into a priced workbook. It reads
-each stage's quantity table first and the saved `.blend` second, so keep three things fixed: collections named
-`<PROJ> STnn <name>`; one `STnn_<name>_spec.md` per stage beside the `.blend`; and at the end of every spec a table
-headed `## ปริมาณ` with the columns รายการ · ปริมาณ · หน่วย · นับจากอะไร (one row per thing that is bought or
-paid for: concrete by pour, rebar by bar size in metres and in 10 m bars, bricks, tiles, pipes by size, points by
-type). Quantities that changed in a later stage are corrected in the stage that owns them, not only in the later spec.
+the saved `.blend` alone: the pieces' names and the spec on each piece's data are its quantities. Keep collections
+named `<PROJ> STnn <name>` and the piece names and spec words of `references/model-names.md`, and write on every piece
+that is bought or paid for its product in `th` and, where the stage counts it, `count`, `length` (m) or `area` (m2)
+(points by type, wire and conduit by size, tiles, boards, paint); concrete, sand and bars are measured from the
+geometry with their `grade`, `bar` and `spacing`. Quantities that changed in a later stage are corrected on the pieces
+of the stage that owns them. `STnn_<name>_spec.md` beside the `.blend` keeps the stage's decisions and assumptions.
 
 **Hand-over to drawings.** The companion skill `nuea-ai-draftcad` finds collections and pieces by name. A construction
 model meant for a drawing set uses the stage words and piece names of `references/model-names.md`, and
@@ -390,7 +391,7 @@ Per stage:
 4. **Mutations.** One per rule, each caught by its own message, clean controls passing, undo verified. Done when the
    suite reports nothing missed, and every suite whose module you touched still passes (whole suites once, at the close).
 5. **Close.** Review the diff, back up the scripts (an old .blend is rebuilt from them, don't keep copies), save, log the
-   stage in its spec file with its `## ปริมาณ` table and a handoff for the next session, report in Thai with the quantities and what was assumed,
+   stage in its spec file (decisions, assumptions) and a handoff for the next session, report in Thai with the quantities and what was assumed,
    then stop for the user's check. At the end of a หมวด (step 4 of the nuea.ai workflow above) give its ✂ /clear
    message; inside a หมวด, a stage that ran past ~30 runs gets it too.
 

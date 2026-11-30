@@ -229,3 +229,7 @@ free (the build's own schedule codes).
 
 A concrete piece also carries `grade` (`St.240 ksc`: a cylinder strength in ksc). A bar, tie, stirrup or mesh piece
 carries `bar`, `dia_mm` and, when it repeats, `spacing` (m).
+
+nuea-ai-boq-takeoff takes its quantities from these specs alone: every piece that is bought or paid for carries its
+product in `th` and, where its stage counts it, `count`, `length` (m) or `area` (m2); concrete, sand and bars are
+measured from the geometry.

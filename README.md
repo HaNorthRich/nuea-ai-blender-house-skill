@@ -174,15 +174,15 @@ Skill นี้เป็นตัวแรกของชุด 4 ตัวท�
 
 ## ต่อยอด · เอาโมเดลไปถอด BOQ
 
-โมเดลก่อสร้าง (แบบที่ 2) ที่ปั้นด้วย Skill นี้ เอาไปถอด BOQ ต่อได้เลยครับ เพราะทุกขั้นจะจดปริมาณของตัวเองไว้ในไฟล์ `STnn_..._spec.md` ข้างไฟล์โมเดล
+โมเดลก่อสร้าง (แบบที่ 2) ที่ปั้นด้วย Skill นี้ เอาไปถอด BOQ ต่อได้เลยครับ เพราะทุกชิ้นในโมเดลจดไว้ว่าเป็นอะไร ใช้สินค้าตัวไหน และนับได้เท่าไร
 ตั้งแต่คอนกรีต เหล็กเสริมทีละเส้น อิฐ กระเบื้องหลังคา ไปจนถึงท่อและสายไฟ
 
 ตัวที่จะมารับช่วงต่อคือ **Skill ถอด BOQ ของช่อง nuea.ai** ซึ่งจะเรียงปริมาณพวกนี้เป็นแถว BOQ ทีละหมวดงาน พร้อมสูตรรวมราคา
 แล้วออกเป็นไฟล์ที่เปิดได้ทั้งใน GridCraft (โปรแกรมตารางคำนวณฟรี) และ Excel วิธีรับอยู่ในคลิป EP7 ของช่องครับ กดติดตาม nuea.ai ไว้ได้เลย
 
 Skill ถอด BOQ รู้ว่าโมเดลมาจาก Skill นี้ เพราะ Skill นี้ซ่อน**ลายน้ำของช่อง nuea.ai** ไว้ในไฟล์ครับ
-คือชื่อกลุ่มตามขั้นงาน (เช่น `<ชื่อโปรเจกต์> ST01 ฐานราก`) ชื่อชิ้นส่วน และไฟล์ `STnn_..._spec.md` ข้างไฟล์โมเดล
-ถ้าอยากให้ถอดได้ละเอียดที่สุด อย่าเปลี่ยนชื่อกลุ่มพวกนี้ และเก็บไฟล์ spec ไว้ในโฟลเดอร์เดียวกับไฟล์ .blend เสมอครับ
+คือชื่อกลุ่มตามขั้นงาน (เช่น `<ชื่อโปรเจกต์> ST01 Footings`) ชื่อชิ้นส่วน และสเปกที่จดไว้บนทุกชิ้น
+ถ้าอยากให้ถอดได้ละเอียดที่สุด อย่าเปลี่ยนชื่อกลุ่มและชื่อชิ้นพวกนี้ครับ
 
 โมเดลขาย (แบบที่ 1) ก็เอาไปถอด BOQ ได้เหมือนกัน ผนัง ช่องเปิด หลังคาจะถอดได้ตรง แต่โครงสร้างกับงานระบบจะเป็นค่าประมาณ
 ถ้าต้องการละเอียดถึงเหล็กทุกเส้น ต้องเป็นโมเดลก่อสร้าง (แบบที่ 2)
@@ -304,6 +304,7 @@ Easiest install: send this repository's link to Claude Code and ask it to instal
 
 **Update (11 Nov 2026):** a construction model now hands over to nuea.ai's BOQ take-off skill: every stage spec ends with
 a quantity table in one fixed shape, which that skill reads first (Thai section "ต่อยอด · เอาโมเดลไปถอด BOQ").
+Superseded 30 Nov 2026: the BOQ skill now reads the spec on each piece of the model, no table needed.
 
 **Update (9 Nov 2026):** a step-by-step README with pictures; the E42 example no longer leaves Blender's default cube in
 the house's front corner (same quantities).
