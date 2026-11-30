@@ -116,8 +116,8 @@ the user's home folder, where they can open it (Windows Git Bash: `E42_OUT="$(cy
 E42_OUT="$HOME/e42_house.blend" "<BLENDER>" -b --factory-startup --python-exit-code 1 -P ~/.claude/skills/nuea-ai-blender-house/examples/e42/scripts/build_all.py
 ```
 
-- **Check:** exit code 0, 10 stage lines from `ST00–ST05` to `ST14` each with `ok` and its quantities, then
-  `BUILD DONE <path>`.
+- **Check:** exit code 0, 12 stage lines from `ST00–ST05` to `ST17` each with `ok` and its quantities, a `contract`
+  line with `contract ok`, then `BUILD DONE <path>`.
 
 ## 6. Hand over (**user**)
 
