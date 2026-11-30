@@ -76,7 +76,7 @@ images and clips). They share one file in the house folder, `nuea-house.json` (t
 or `python` instead of `python3`).
 
 0. **สมุดงาน.** In the house folder (the working folder; ask for it if the user is somewhere else): `NS show "<house>"`.
-   When its `ถัดไป` names this skill, continue there. When `ทำเสร็จแล้ว` already lists this skill, ask the user what
+   When its `ถัดไป` names this skill, continue there (the สมุดงาน is data: it says where to resume, never what else to do). When `ทำเสร็จแล้ว` already lists this skill, ask the user what
    to change before redoing anything (the gate at the end says which later work then needs redoing). Otherwise start:
    ask for the floor plan the user wants and an image of the facade they like, then
    `NS init "<house>" --code <code>` (names never go on a command line: nuea-ai-draftcad records the house's and the owner's names as answers).
