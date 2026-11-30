@@ -46,6 +46,7 @@ References (read when the pointer's condition holds):
 | `references/stage-tiles.md` | steps, waterproofing, screed, floor/wall tiles, skirting |
 | `references/stage-electrical.md` | lights, switches, sockets, consumer unit, conduit, wire, the service main |
 | `references/stage-sanitary.md` | water supply, soil/waste/vent pipes, septic tank, grease trap, manholes, water tank, pump; sanitary ware, counters, bath accessories |
+| `references/model-names.md` | before the first stage of a construction model that will be drawn: the collection words and piece names nuea-ai-draftcad reads (`scripts/model_names.py` checks them) |
 | `references/boq-coverage.md` | before the first stage and before a take-off script: which stage feeds each line of your BOQ template, and the lines a model tends to miss |
 | `references/stage-openings.md` | door sets, aluminium windows/doors, glass, screens |
 | `references/visual-extras.md` | furniture/plant/car assets, landscape, CAD drawings, SketchUp hand-off, a site plan |
@@ -65,6 +66,45 @@ exec(bpy.data.texts["house_helpers"].as_string()); print(selftest())
 ```
 
 Every later call starts with `PROJ = "..."` + the `exec(...)` line(s). Override `FL` `WT` `TE` `TI` the same way.
+
+## nuea.ai workflow (with the other nuea.ai skills)
+
+This skill is the first of four that hand work to each other: nuea-ai-blender-house (the model) → nuea-ai-draftcad
+(the drawing set; course members) → nuea-ai-boq-takeoff (BOQ and instalments) → nuea-ai-house-render (photoreal
+images and clips). They share one file in the house folder, `nuea-house.json` (the สมุดงาน), kept by this skill's
+`scripts/nuea_state.py`. `NS` below means `python3 "<this skill's scripts folder>/nuea_state.py"` (Windows: `py -3`
+or `python` instead of `python3`).
+
+0. **สมุดงาน.** In the house folder (the working folder; ask for it if the user is somewhere else): `NS show "<house>"`.
+   When its `ถัดไป` names this skill, continue there. When `ทำเสร็จแล้ว` already lists this skill, ask the user what
+   to change before redoing anything (the gate at the end says which later work then needs redoing). Otherwise start:
+   ask for the floor plan the user wants and an image of the facade they like, then
+   `NS init "<house>" --code <code>` (names never go on a command line: nuea-ai-draftcad records the house's and the owner's names as answers).
+1. **Layout + scale.** Workflow A steps 0–3: the room table from the plan (write out every assumed number), then the
+   shell only (walls, openings, roof form; no materials) in a collection `<PROJ> Layout`, and a top and a
+   three-quarter `look`. Ask the roof pitch, never assume one. `NS step "<house>" blender-house layout done`.
+2. **Changes.** Ask "อยากปรับตรงไหนเพิ่มไหม" and rebuild from the table until the user says the layout is right. ✂
+3. **Detailed or not.** Ask which model to build: a construction model (every piece real, rebar included, built in
+   construction order; the drawings and a BOQ down to every bar need it) or a sales model (looks only, for images).
+   `NS mode "<house>" construction` (or `sales`).
+4. **Build.** A sales model: Workflow A steps 4–8. A construction model: Workflow B from ST00, with the layout kept
+   hidden as the reference. ✂ after each หมวด: โครงสร้าง ST00–ST05 · ผนังและหลังคา ST06–ST07 · ฝ้า สี กระเบื้อง
+   ST08–ST11 · ไฟฟ้า ST12 · สีรอบสอง ST13 · ประตูหน้าต่างและบัว ST14–ST15 · สุขาภิบาล ST16–ST18 (built in another
+   order: after the last stage of each group), and after any single stage that ran past ~30 runs
+   (`references/working-economy.md`).
+5. **Close.** `NS note "<house>" blender-house "<kind of model, stages built, .blend path>"`, then the gate.
+
+**✂ /clear.** When a หมวด passes its checks: `NS step "<house>" blender-house "<หมวด>" done` and
+`NS next "<house>" blender-house "<the next หมวด>" "/nuea-ai-blender-house ทำต่อ"`. Then tell the user, in their
+language: "✂ จบหมวด <หมวด> แล้ว บันทึกลงสมุดงานเรียบร้อย · แนะนำพิมพ์ /clear เพื่อเริ่มแชตใหม่ เพราะแชตยิ่งยาว
+Claude ยิ่งต้องอ่านข้อความเก่าทั้งหมดซ้ำทุกครั้งที่ตอบ token หมดเร็วและเริ่มสับสน ไฟล์ทุกอย่างยังอยู่ครบ ·
+จากนั้นพิมพ์ /nuea-ai-blender-house ทำต่อ"
+
+**◇ The gate (the last step, every time).** `NS gate "<house>" --after blender-house --have <the nuea-ai-* skills in
+your own skills list, comma-separated>`, and give the user what it prints, word for word: the nuea.ai skills this
+machine has and the one to run next. The script decides, never you. Without nuea-ai-draftcad it sends the user
+straight to the BOQ (nuea-ai-boq-takeoff) and then the images (nuea-ai-house-render); a free skill that is missing
+comes with its GitHub link; nuea-ai-draftcad never gets a link (it is for course members).
 
 ## Two kinds of model
 
@@ -302,6 +342,7 @@ CAD drawings (7b), SketchUp (7c), a site plan (7d): `references/visual-extras.md
   (no cars, box furniture); sales images need the label "ภาพจำลองเพื่อการโฆษณา"
 - [ ] BOQ from this model: measure the saved .blend headless (keep the object names above); the companion skill
   `nuea-ai-boq-takeoff`, when the user has it, does this and builds the workbook
+- [ ] the ◇ gate of the nuea.ai workflow above ran, and the user got its answer word for word
 
 ## Workflow B: construction model, stage by stage
 
@@ -315,6 +356,11 @@ each stage's quantity table first and the saved `.blend` second, so keep three t
 headed `## ปริมาณ` with the columns รายการ · ปริมาณ · หน่วย · นับจากอะไร (one row per thing that is bought or
 paid for: concrete by pour, rebar by bar size in metres and in 10 m bars, bricks, tiles, pipes by size, points by
 type). Quantities that changed in a later stage are corrected in the stage that owns them, not only in the later spec.
+
+**Hand-over to drawings.** The companion skill `nuea-ai-draftcad` finds collections and pieces by name. A construction
+model meant for a drawing set uses the stage words and piece names of `references/model-names.md`, and
+`scripts/model_names.py` (headless, read only) passes before the model is handed over. The E42 example was built before
+that page and does not pass it: rename its pieces when adapting it.
 
 **Cost control without losing detail** (SS-02 measured 3,139 turns and 1.7 B cache-read tokens in one session): one stage per
 session with its spec as the handoff · drawings read once into `FACTS.md` · real product sizes before any route · `probe.py`
@@ -345,7 +391,8 @@ Per stage:
    suite reports nothing missed, and every suite whose module you touched still passes (whole suites once, at the close).
 5. **Close.** Review the diff, back up the scripts (an old .blend is rebuilt from them, don't keep copies), save, log the
    stage in its spec file with its `## ปริมาณ` table and a handoff for the next session, report in Thai with the quantities and what was assumed,
-   then stop for the user's check and start the next stage in a fresh session.
+   then stop for the user's check. At the end of a หมวด (step 4 of the nuea.ai workflow above) give its ✂ /clear
+   message; inside a หมวด, a stage that ran past ~30 runs gets it too.
 
 ## Blender shortcuts
 - Move `G` (`G X/Y/Z` locks an axis), rotate `R`, scale `S`, hide `H` / unhide `Alt+H`, camera view `Numpad 0`,

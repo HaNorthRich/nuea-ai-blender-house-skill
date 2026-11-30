@@ -42,7 +42,7 @@ OFFSET = {n: s * (COL["b"] / 2 - WALL["t"] / 2) for n, s in OUTSIDE.items()}
 #   (spec 31 ต.ค., ST14) bedrooms + kitchen MASTERWOOD uPVC 80 × 200 in a KASSA WPC T1 80 × 200 frame (10 cm jamb;
 #   ระยะช่องปูน not published — ECO DOOR's 2" × 4" frame of the same size asks 88 × 205 and KASSA ships it 88 × 205:
 #   assumed); bath ECO DOOR uPVC W2 70 × 200 in an ECO DOOR WPC TVWG-100 frame: the maker's ระยะช่องปูน 78 × 205.
-#   Brick opening = that + plaster each side and over the head. D4's west edge stays at 3.35 (the brick pier to D2_Bed2
+#   Brick opening = that + plaster each side and over the head. D3's west edge stays at 3.35 (the brick pier to D2_Bed2
 #   stays min_panel wide: the heater run crosses there) and D3's east one at 6.55 (SW_Kitchen's room), both widened
 #   the other way.
 # Aluminium (spec 31 ต.ค., ST14): black units sold by their overall frame size (ขนาดรวมวงกบ, HomePro listings: WINDOW
@@ -51,7 +51,7 @@ OFFSET = {n: s * (COL["b"] / 2 - WALL["t"] / 2) for n, s in OUTSIDE.items()}
 UNIT = {"W1": (1.20, 1.10), "W2": (0.60, 1.10), "W3": (1.20, 0.90), "W4": (0.60, 0.50), "D1": (2.60, 2.05)}
 UNIT_GAP = 0.005
 UNIT_DEPTH = 0.10   # the listings' 10 cm: deeper than the finished wall, so the frame fills the reveal
-DOOR_CLEAR = {"D2_Bed2": (0.88, 2.05), "D2_Bed1": (0.88, 2.05), "D4_Bath": (0.78, 2.05), "D3_Kitchen": (0.88, 2.05),
+DOOR_CLEAR = {"D2_Bed2": (0.88, 2.05), "D2_Bed1": (0.88, 2.05), "D3_Bath": (0.78, 2.05), "D2_Kitchen": (0.88, 2.05),
               "D1_Porch": (UNIT["D1"][0] + 2 * UNIT_GAP, UNIT["D1"][1] + UNIT_GAP)}
 _dw = lambda n: DOOR_CLEAR[n][0] + 2 * WALL["pl"]
 _dh = lambda n: 0.45 + DOOR_CLEAR[n][1] + WALL["pl"]
@@ -67,8 +67,8 @@ OPENINGS = [_win("W1_Bed2_Front", "A1-A2", 1.50, 1.90), _win("W2_Bed2_Side", "A1
             _win("W4_Bath", "A1-E1", 3.75, 2.20), _win("W2_Bed1_Side", "A1-E1", 5.10, 1.90),
             _win("W1_Bed1_Rear", "E1-E3", 1.50, 1.90), _win("W3_Kitchen", "E1-E3", 4.50, 2.00),
             _win("W1_Living", "B3-E3", 2.60, 1.90), ("D1_Porch", "B2-B3", 4.50 - _dw("D1_Porch") / 2, 4.50 + _dw("D1_Porch") / 2, WALL_BASE, _dh("D1_Porch")),
-            ("D3_Kitchen", "B3-E3", 6.55 - _dw("D3_Kitchen"), 6.55, WALL_BASE, _dh("D3_Kitchen")), ("D2_Bed2", "A2-E2", 2.85 - _dw("D2_Bed2"), 2.85, WALL_BASE, _dh("D2_Bed2")),
-            ("D4_Bath", "A2-E2", 3.35, 3.35 + _dw("D4_Bath"), WALL_BASE, _dh("D4_Bath")), ("D2_Bed1", "A2-E2", 4.65, 4.65 + _dw("D2_Bed1"), WALL_BASE, _dh("D2_Bed1"))]
+            ("D2_Kitchen", "B3-E3", 6.55 - _dw("D2_Kitchen"), 6.55, WALL_BASE, _dh("D2_Kitchen")), ("D2_Bed2", "A2-E2", 2.85 - _dw("D2_Bed2"), 2.85, WALL_BASE, _dh("D2_Bed2")),
+            ("D3_Bath", "A2-E2", 3.35, 3.35 + _dw("D3_Bath"), WALL_BASE, _dh("D3_Bath")), ("D2_Bed1", "A2-E2", 4.65, 4.65 + _dw("D2_Bed1"), WALL_BASE, _dh("D2_Bed1"))]
 
 
 def _wlines(pairs, offset=None):
@@ -109,6 +109,11 @@ def _layout(pairs, half, pl=0.0, tie_w=0.0, columns=True, offset=None):
                                         l2["u0"] - 1e-9 <= l1["gk"] <= l2["u1"] + 1e-9):
             continue
         if at_col((l2["gk"], l1["gk"]) if l1["ax"] == 0 else (l1["gk"], l2["gk"])):
+            # both stop at the column; where l2 ends there, the face of l1 it meets stops at l2's plaster (a wall
+            # flush with the column on an inside corner: the porch side of B2)
+            if min(abs(l1["gk"] - l2["u0"]), abs(l1["gk"] - l2["u1"])) < 1e-9:
+                d2 = 1 if abs(l1["gk"] - l2["u0"]) < 1e-9 else -1
+                l1["cuts"][d2].append((l2["k"] - half - pl, l2["k"] + half + pl))
             continue
         ug = l2["gk"]                                                # the junction along l1, on the grid
         e1 = min(abs(ug - l1["u0"]), abs(ug - l1["u1"])) < 1e-9
@@ -362,7 +367,7 @@ def _outside_corners(plan):
 
 
 def _slab_top_at(x, y):
-    tops = [top + SLAB["t"] for rects, top in _zones().values() for x0, y0, x1, y1 in rects
+    tops = [slab_top(zn) for zn, (rects, top) in _zones().items() for x0, y0, x1, y1 in rects
             if x0 - 1e-9 <= x <= x1 + 1e-9 and y0 - 1e-9 <= y <= y1 + 1e-9]
     assert tops, f"no slab at {x}, {y}"
     return max(tops)
@@ -469,9 +474,8 @@ def selfcheck_walls():
     # column plaster = the ring round every column less what the walls take (walls and ring pieces are disjoint)
     ring = [b for g in {g for gs in STUB_GRIDS.values() for g in gs} for b in
             _col_ring(*_xy(g), _slab_top_at(*_xy(g)), COL["top"] - COL["pt"])]
-    eq(r[("plaster", "PL2")]["vol"], sum(map(_vol, ring)) - sum(_vol(i) for a in ring for b in walls + beads
-                                                                 if (i := _inter(a, b))),
-       "column plaster")
+    # (cut, not summed overlaps: a bead inside a wall's plaster on a column's corner would be taken twice)
+    eq(r[("plaster", "PL2")]["vol"], sum(_vol(q) for a in ring for q in _cut(a, walls + beads)), "column plaster")
     eq(pl("PL3"), sum((t["t"] + 2 * p_) * (2 * (zt - zb) + (2 if zb > WALL_BASE + 1e-9 else 1) *
                                                                   (c1 - c0 - 2 * p_)) for _, _, c0, c1, zb, zt in OPENINGS),
        "reveal plaster area")

@@ -15,7 +15,9 @@ Read when modelling floor or wall tiles, steps, waterproofing or skirting.
   - shower zone;
   - door leaf + frame products.
 - **Order of work:** RC steps → bath waterproofing (Jorakay Flex Shield 2 coats: whole floor, walls 30 cm, 1.80 m in the shower, fibreglass mesh at the corners) → screed → adhesive + tiles + grout → nosing → skirting.
-- **Bath floor drop:** lower the ground beams round the bath across their whole section, and cast a curb with the slab over them outside the bath. Do not leave a beam ledge in the bath. Do not rebate only the shoulder: the part left under the wall can be 7.5 cm, too narrow for two top bars. Splitting a line at a column loses continuity, so re-run the beam design (A2–D2 failed GB4 split, passed whole).
+- **Wet zone:** the shower's end strip of the bath floor is tiled 2–3 cm lower in the same tile object and grid (`SHOWER`,
+  `WET_DROP`; the drawings read the two levels from the tile tops); the screed takes the difference over the slab.
+- **Bath floor drop:** keep the ground beams round the bath at the house's level and cast a ledge (บ่า, `D<drop cm>`, 10 × 10 cm) with them on the bath side of each; the bath floor is an S1 slab cast on the ledges with its own bars, not a slab on fill. Lower only the bath: never a whole beam line, and no curb over lowered beams (the user, 27 Nov 69). A porch set lower takes the same: S1, its outer beams set down under it, a ledge on the house's beams. The S1 panels then load their beams: re-run the beam design.
 - **Door openings:**
   - Size the opening after plaster and beads from the frame maker's opening (ECO DOOR TVWG: ระยะเปิดช่องปูน 88 × 205).
   - Brick opening = that + plaster each side and over the head.

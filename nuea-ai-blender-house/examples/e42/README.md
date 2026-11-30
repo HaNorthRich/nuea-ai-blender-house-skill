@@ -1,6 +1,7 @@
 # E42: บ้านตัวอย่างที่ปั้นทีละขั้นตามลำดับก่อสร้าง
 
-บ้านชั้นเดียว 42 ตร.ม. หลังคาปั้นหยากระเบื้อง CPAC ปั้นครบ 15 ขั้น (ST00–ST14) แต่ละขั้นมีโมดูลเป็นของตัวเอง
+บ้านชั้นเดียว 42 ตร.ม. หลังคาปั้นหยากระเบื้อง CPAC ปั้นครบ ST00–ST14 กับงานสุขาภิบาล ST16 และสุขภัณฑ์ ST17 แต่ละขั้นมีโมดูลเป็นของตัวเอง
+แล้วปิดท้ายด้วยขั้นตั้งชื่อตามสัญญาชื่อชิ้น (`references/model-names.md`) ให้ nuea-ai-draftcad เขียนแบบจากไฟล์นี้ได้
 มีตัวตรวจที่อ่านค่ากลับจากโมเดล และมีชุดเทสแบบจงใจทำผิด ใช้เป็นต้นแบบให้ Claude ดัดแปลงกับบ้านหลังอื่น
 
 ## สร้างทั้งหลัง
@@ -10,18 +11,21 @@ cd scripts
 blender -b --factory-startup --python-exit-code 1 -P build_all.py
 ```
 
-ใช้เวลาราว 2 นาที ไฟล์ที่ได้คือ `e42_house.blend` ในโฟลเดอร์นี้ ระหว่างสร้างจะพิมพ์ผลตัวตรวจของแต่ละขั้น
+ใช้เวลาราว 2 นาที ได้ 2 ไฟล์ในโฟลเดอร์นี้ คือ `e42_house.blend` (ชื่อชิ้นตามสัญญา ใช้เขียนแบบ) กับ `e42_house_build.blend`
+(ชื่อชิ้นแบบที่แต่ละขั้นปั้นไว้ ก่อนขั้นตั้งชื่อ ใช้รันเทส) ระหว่างสร้างจะพิมพ์ผลตัวตรวจของแต่ละขั้น
 ถ้ามีขั้นไหนไม่ผ่าน คำสั่งจะหยุดพร้อมข้อความบอกว่าผิดตรงไหน
 
 ## รันเทส
 
 หลังสร้างแล้ว เทสแต่ละชุดจะจงใจทำของผิดทีละอย่าง แล้วดูว่าตัวตรวจจับได้หรือไม่ รันจากโฟลเดอร์ `examples/e42`
-(โฟลเดอร์เดียวกับ `e42_house.blend`)
+(โฟลเดอร์เดียวกับ `e42_house_build.blend`) เทสสร้างขั้นนั้นใหม่ด้วยชื่อของตัวปั้นเอง จึงรันบนไฟล์ `_build`
 
 ```bash
 cd ..
-blender -b e42_house.blend --python-exit-code 1 -P scripts/test_units.py       # ประตูหน้าต่าง
-blender -b e42_house.blend --python-exit-code 1 -P scripts/test_tiles.py       # กระเบื้อง
+blender -b e42_house_build.blend --python-exit-code 1 -P scripts/test_units.py       # ประตูหน้าต่าง
+blender -b e42_house_build.blend --python-exit-code 1 -P scripts/test_tiles.py       # กระเบื้อง
+blender -b e42_house_build.blend --python-exit-code 1 -P scripts/test_contract.py    # ขั้นตั้งชื่อตามสัญญา
+blender -b e42_house_build.blend --python-exit-code 1 -P scripts/test_sanitary.py    # สุขาภิบาลและสุขภัณฑ์
 ```
 
 ผลอ่านจากข้อความที่พิมพ์ออกมา ทุกบรรทัดต้องเป็น `caught` หรือ `ok` ถ้ามีบรรทัด `MISSED` แปลว่าตัวตรวจปล่อยของผิดผ่าน
@@ -31,7 +35,7 @@ blender -b e42_house.blend --python-exit-code 1 -P scripts/test_tiles.py       #
 (ถ้ารันด้วย `-P` จะได้กลุ่ม `"a"` เสมอ) บรรทัดสุดท้ายต้องเป็น `TESTS DONE … problems: 0`
 
 ```bash
-blender -b e42_house.blend --python-exit-code 1 --python-expr 'GROUP = "c"; ONLY = None; exec(open("scripts/test_elec.py").read())'
+blender -b e42_house_build.blend --python-exit-code 1 --python-expr 'GROUP = "c"; ONLY = None; exec(open("scripts/test_elec.py").read())'
 ```
 
 กลุ่ม `"rebuild"` สร้างงานไฟฟ้าใหม่ 2 รอบต่อข้อ ตอนทำผิดและตอนคืนค่า (รอบละราว 90 วินาที) เลือกทีละข้อด้วย `ONLY = "<ส่วนหนึ่งของชื่อเทส>"`
@@ -49,6 +53,9 @@ blender -b e42_house.blend --python-exit-code 1 --python-expr 'GROUP = "c"; ONLY
 | `scripts/e42_tiles.py` | ST11 บันได กันซึม กระเบื้อง บัวพื้น |
 | `scripts/e42_elec.py` `e42_conduit*.py` | ST12 อุปกรณ์ วงจร ท่อร้อยสาย สายไฟ |
 | `scripts/e42_units.py` | ST14 ประตู หน้าต่าง อลูมิเนียม กระจก |
+| `scripts/e42_sanitary.py` `e42_sanitary_check.py` | ST16 ท่อน้ำดี ท่อโสโครก ท่อน้ำทิ้ง ถังบำบัด ถังดักไขมัน บ่อพัก ถังน้ำ ปั๊ม และตัวตรวจที่อ่านท่อกลับจากโมเดล |
+| `scripts/e42_fixtures.py` | ST17 สุขภัณฑ์ ตู้อ่างล้างหน้า เคาน์เตอร์ครัว ซิงก์ |
+| `scripts/e42_contract.py` | ขั้นสุดท้าย: เปลี่ยนชื่อชิ้น คอลเลกชัน และคำใน spec ให้ตรงสัญญาชื่อชิ้น ตามตารางในไฟล์ แล้วตรวจด้วย `scripts/model_names.py` |
 | `scripts/e42_gb_design.py` | เลือกชนิดคานคอดินด้วยวิธี WSD |
 | `ST12_conduit_spec.md` `ST14_doors_windows_spec.md` | บันทึกการตัดสินใจและบทเรียนของงานไฟฟ้าและประตูหน้าต่าง |
 

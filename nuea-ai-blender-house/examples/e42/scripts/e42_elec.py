@@ -9,6 +9,7 @@ its read-back checks in e42_conduit_check.py.
 
     exec(<e42_struct>) … exec(<e42_tiles>); exec(<this>); build_elec(); print(report(C_ELEC)); print(selfcheck_elec())
 """
+import json
 import math
 import bmesh
 from mathutils import Vector
@@ -20,10 +21,22 @@ C_ELEC = "E42 ST12 Electrical"
 EL = dict(
     void=0.10,            # conduit runs this far over the ceiling boards
     box=(0.055, 0.105, 0.045), plate=(0.075, 0.120, 0.008),   # 2×4 flush box, plate (W × H × T)
-    dl=dict(d=0.170, cut=0.150, h=0.021, w=12, below=0.002, flange=0.004,   # trim: its top `below` the board face (under
-            th="โคมดาวน์ไลท์ PHILIPS Meson DL262 6\" LED 12W Daylight"),   # both paint coats), seen from the room; the body up the cut-out
+    dl=dict(d=0.190, cut=0.175, h=0.047, w=20, lm=1500, below=0.002, flange=0.004,   # trim: its top `below` the board face
+            th="โคมดาวน์ไลท์ PHILIPS Meson 175 LED 20W 6500K (59469)",   # (under both paint coats), seen from the room; the body up the cut-out
+            # the user 28 Nov (E-28): a stronger lamp for the whole house; Signify datasheet 59469 MESON 175 20W 65K WH recessed
+            # (2022-01-05, via tplighting.hk): 1,500 lm, Ø 190 mm, 47 mm high, 175 mm cut-out
+            src="https://tplighting.hk/wp-content/uploads/2019/03/philips-meson-59469-6500.pdf"),
     sw=dict(th="สวิตช์ทางเดียว CHANG ซีรีส์ Y CH-501N สีขาว", z=1.20),
     so=dict(th="เต้ารับคู่มีกราวด์ CHANG ซีรีส์ Y PCH-904 สีขาว", z=0.30),
+    # the user 28 Nov (E-29): a hood point over the hob at the counter's west end, on the counter circuit S3; a TV outlet
+    # on the living room's east wall beside its socket (NUEA-EL-TV). The TV's coax conduit is not routed (assumed: the
+    # antenna / ISP lead's way in is the installer's; ask the user) -- the point and its flush box are modelled
+    hood=dict(th="เต้ารับคู่มีกราวด์ CHANG ซีรีส์ Y PCH-904 สีขาว (จุดเครื่องดูดควัน)", z=2.10),
+    tv=dict(th="เต้ารับโทรทัศน์ CHANG ซีรีส์ Y สีขาว (รุ่นยืนยันกับผู้ใช้)", z=0.30),
+    # the user 28 Nov (E-29): the water pump's weatherproof socket on the house's outside wall near the north-east corner
+    # (the pump stands behind the house by the water tank); on a TOP 4×4 surface box on the east wall's outer face, its
+    # own circuit P1, the conduit on the outer face under the eave (e42_conduit_main.py _pump_run). z above the ground
+    wp=dict(size=(0.075, 0.120, 0.045), z=0.60, th="เต้ารับคู่กันน้ำมีกราวด์ พร้อมฝาครอบ IP44 สีขาว บนกล่องพักสาย (รุ่นยืนยันกับผู้ใช้)"),
     cu=dict(size=(0.433, 0.191, 0.093), z=1.60, th="ตู้คอนซูมเมอร์ CHANG A14 14 ช่อง พร้อมเมน 63A (มีไฟสัญญาณ)"),
     heater=dict(size=(0.21, 0.36, 0.08), z=1.60, w=3500, th="เครื่องทำน้ำอุ่น STIEBEL ELTRON DE 35 3,500 วัตต์ สีดำ"),
     ac_in=dict(size=(0.82, 0.305, 0.195), z=2.20, th="แอร์ติดผนัง Inverter TCL T-VoxIN13S 12,283 BTU (ชุดในบ้าน)"),
@@ -44,47 +57,79 @@ WIRE_TH = {"1.5": "สายไฟ THW 1×1.5 ตร.มม.", "G1.5": "สา�
 # circuits: breaker A, conductors per run [(wire, n)], conduit, points in route order
 CIRCUITS = [
     dict(id="L1", amp=10, wires=[("1.5", 2), ("G1.5", 1)], conduit="1/2", th="วงจรแสงสว่าง ห้องนอน + ห้องน้ำ",
-         pts=["SW_Bath", "DL_Bath", "SW_Bed2", "DL_Bed2_1", "DL_Bed2_2", "SW_Bed1", "DL_Bed1_1", "DL_Bed1_2"]),
+         pts=['SW_Bath', 'DL_Bath_1', 'DL_Bath_2', 'SW_Bed2', 'DL_Bed2_1', 'DL_Bed2_2', 'DL_Bed2_3', 'DL_Bed2_4', 'SW_Bed1', 'DL_Bed1_1', 'DL_Bed1_2', 'DL_Bed1_3', 'DL_Bed1_4']),
     dict(id="L2", amp=10, wires=[("1.5", 2), ("G1.5", 1)], conduit="1/2", th="วงจรแสงสว่าง นั่งเล่น ครัว เฉลียง หลังบ้าน",
-         pts=["SW_Living", "DL_Living_1", "DL_Living_2", "DL_Porch_1", "DL_Porch_2", "SW_Porch", "SW_Kitchen", "DL_Kitchen_1",
-              "DL_Kitchen_2", "DL_Back"]),
+         pts=['SW_Porch', 'DL_Porch_1', 'DL_Porch_2', 'DL_Living_1', 'DL_Living_2', 'DL_Living_3', 'DL_Living_4', 'SW_Kitchen', 'DL_Kitchen_1', 'DL_Kitchen_2', 'DL_Kitchen_3', 'DL_Kitchen_4', 'DL_Back']),
     dict(id="S1", amp=16, wires=[("2.5", 2), ("G2.5", 1)], conduit="1/2", th="วงจรเต้ารับ ห้องนอน",
          pts=["SO_Bed2_1", "SO_Bed2_2", "SO_Bed1_1", "SO_Bed1_2"]),
     dict(id="S2", amp=16, wires=[("2.5", 2), ("G2.5", 1)], conduit="1/2", th="วงจรเต้ารับ นั่งเล่น + ตู้เย็น",
          pts=["SO_Living_1", "SO_Living_2", "SO_Fridge"]),
     dict(id="S3", amp=16, wires=[("2.5", 2), ("G2.5", 1)], conduit="1/2", th="วงจรเต้ารับ เคาน์เตอร์ครัว",
-         pts=["SO_Kitchen_1", "SO_Kitchen_2"]),
+         pts=["SO_Kitchen_1", "SO_Kitchen_2", "HD_Kitchen"]),
+    dict(id="P1", amp=16, wires=[("2.5", 2), ("G2.5", 1)], conduit="1/2", th="วงจรปั๊มน้ำ (เต้ารับกันน้ำนอกบ้าน)", pts=["WP_Pump"]),
     dict(id="H1", amp=20, wires=[("4", 2), ("G2.5", 1)], conduit="1/2", th="วงจรเครื่องทำน้ำอุ่น", pts=["HT_Bath"]),
     dict(id="A1", amp=20, wires=[("4", 2), ("G2.5", 1)], conduit="1/2", th="วงจรแอร์ ห้องนอน 1", pts=["AC_Bed1"]),
 ]
 # (id, kind, room, face or ceiling spot, along / (fx, fy), gangs) — faces: x0 x1 y0 y1 of the room's plaster rect
 POINTS = [
-    ("DL_Bed2_1", "dl", "Bed2", None, (0.5, 0.30), 0), ("DL_Bed2_2", "dl", "Bed2", None, (0.5, 0.72), 0),
-    ("DL_Bed1_1", "dl", "Bed1", None, (0.5, 0.30), 0), ("DL_Bed1_2", "dl", "Bed1", None, (0.5, 0.72), 0),
-    ("DL_Bath", "dl", "Bath", None, (0.45, 0.5), 0),
-    ("DL_Living_1", "dl", "Living", None, (0.5, 0.18), 0), ("DL_Living_2", "dl", "Living", None, (0.5, 0.45), 0),
-    ("DL_Kitchen_1", "dl", "Living", None, (0.5, 0.66), 0), ("DL_Kitchen_2", "dl", "Living", None, (0.5, 0.86), 0),
-    ("DL_Porch_1", "dl", "Porch", None, (0.27, 0.5), 0), ("DL_Porch_2", "dl", "Porch", None, (0.73, 0.5), 0),
+    # the user, 28 Nov (E-28): lamps by room pattern, the lumen calc only checks them (lighting_check in the house
+    # skill): bedrooms 4 corners (2 x 2), the bath a pair, the long living-kitchen hall in pairs like the porch, 4 rows
+    # x 2 from the living room to the kitchen (rows 1-2 the living room's, 3-4 the kitchen's); + the back eave light
+    ("DL_Bed2_1", "dl", "Bed2", None, (0.25, 0.25), 0),
+    ("DL_Bed2_2", "dl", "Bed2", None, (0.75, 0.25), 0),
+    ("DL_Bed2_3", "dl", "Bed2", None, (0.25, 0.75), 0),
+    ("DL_Bed2_4", "dl", "Bed2", None, (0.75, 0.75), 0),
+    ("DL_Bed1_1", "dl", "Bed1", None, (0.25, 0.25), 0),
+    ("DL_Bed1_2", "dl", "Bed1", None, (0.75, 0.25), 0),
+    ("DL_Bed1_3", "dl", "Bed1", None, (0.25, 0.75), 0),
+    ("DL_Bed1_4", "dl", "Bed1", None, (0.75, 0.75), 0),
+    ("DL_Bath_1", "dl", "Bath", None, (0.25, 0.5), 0),
+    ("DL_Bath_2", "dl", "Bath", None, (0.75, 0.5), 0),
+    ("DL_Living_1", "dl", "Living", None, (0.25, 0.125), 0),
+    ("DL_Living_2", "dl", "Living", None, (0.75, 0.125), 0),
+    ("DL_Living_3", "dl", "Living", None, (0.25, 0.375), 0),
+    ("DL_Living_4", "dl", "Living", None, (0.75, 0.375), 0),
+    ("DL_Kitchen_1", "dl", "Living", None, (0.25, 0.625), 0),
+    ("DL_Kitchen_2", "dl", "Living", None, (0.75, 0.625), 0),
+    ("DL_Kitchen_3", "dl", "Living", None, (0.25, 0.875), 0),
+    ("DL_Kitchen_4", "dl", "Living", None, (0.75, 0.875), 0),
+    ("DL_Porch_1", "dl", "Porch", None, (0.25, 0.5), 0),
+    ("DL_Porch_2", "dl", "Porch", None, (0.75, 0.5), 0),
     ("DL_Back", "dl", "Soffit", None, (6.15, 0.17), 0),          # east eave at y 6.15, 17 cm out from the plaster
     ("SW_Bed2", "sw", "Bed2", "x1", 1.62, 1), ("SW_Bed1", "sw", "Bed1", "x1", 5.75, 1),   # (SW_Bed2 off SW_Porch's back, 31 ต.ค.)
     ("SW_Bath", "sw", "Living", "x0", 4.27, 1),   # (spec 30 ต.ค.: its chase in the door-jamb tie — no brick door → D2; 4.30 grazed D2's coat)
-    ("SW_Living", "sw", "Living", "x1", 1.75, 1), ("SW_Porch", "sw", "Living", "x0", 1.7825, 1),   # (spec 31 ต.ค.: porch lights on a switch of their own, by the SW corner — between its loop's straight past the corner and the Bed2 door's jamb tie)
+    ("SW_Porch", "sw", "Living", "x0", 1.7825, 2),   # (28 Nov: one 2-gang plate, porch + the hall's living rows — the user: the two switches side by side)   # (spec 31 ต.ค.: porch lights on a switch of their own, by the SW corner — between its loop's straight past the corner and the Bed2 door's jamb tie)
     ("SW_Kitchen", "sw", "Living", "x1", 6.75, 2),   # (the user confirmed 31 ต.ค.; set 30 ต.ค.: past the back door D3 (5.64–6.55 since ST14, east edge pinned) + its tie; 5.55 left the CU no room)
     ("SO_Bed2_1", "so", "Bed2", "x0", 1.80, 2), ("SO_Bed2_2", "so", "Bed2", "y1", 2.40, 2),
     ("SO_Bed1_1", "so", "Bed1", "x0", 6.30, 2), ("SO_Bed1_2", "so", "Bed1", "y0", 1.00, 2),
-    ("SO_Living_1", "so", "Living", "x1", 3.70, 2), ("SO_Living_2", "so", "Living", "x0", 6.50, 2),
-    ("SO_Fridge", "so", "Living", "y1", 5.45, 2),   # (the user confirmed 31 ต.ค.; 30 ต.ค. 7 cm off the NE corner column: room for its loop)
+    ("SO_Living_1", "so", "Living", "x1", 3.70, 2),
+    ("SO_Living_2", "so", "Living", "x0", 6.50, 2),
+    ("SO_Fridge", "so", "Living", "y1", 5.45, 2),   # (28 Nov, the user asked it further from the counter's 5.30: 5.55 and 5.65 left its loop no straight wall before the NE corner column; window W3 + tie on the other side)
+    ("HD_Kitchen", "hood", "Living", "x0", 7.00, 1),   # over the hob at the counter's west end (the user 28 Nov), on the side wall: the north wall's west end had no straight run for its loop (3.35) and above SO_Kitchen_1 its box sat on that socket's chase (3.65)
+    ("TV_Living", "tv", "Living", "x1", 3.95, 1),      # beside SO_Living_1, the TV wall (the user 28 Nov)
+    ("WP_Pump", "wp", "Living", "x1", 7.20, 2),        # the pump's socket, OUTSIDE on the east wall's outer face (the user 28 Nov)
     ("SO_Kitchen_1", "so", "Living", "y1", 3.65, 2), ("SO_Kitchen_2", "so", "Living", "y1", 5.30, 2),   # (the user confirmed 31 ต.ค.; set 30 ต.ค.: 3.65 / 5.30 either side of window W3 + its tie; loops need ≥ 0.37 apart)
-    ("HT_Bath", "heater", "Bath", "y0", 2.55, 0), ("AC_Bed1", "ac", "Bed1", "x0", 6.10, 0),
+    ("HT_Bath", "heater", "Bath", "y0", 0.30, 0), ("AC_Bed1", "ac", "Bed1", "x0", 6.10, 0),
     ("CU", "cu", "Living", "x1", 5.10, 0),   # (the user confirmed 31 ต.ค.; 5.00 left no room to set out past D3 above the wall angle)
 ]
 # which switch gang lights each downlight (the switched conductor runs between them)
-CTL = {"DL_Bath": ("SW_Bath", 1), "DL_Bed2_1": ("SW_Bed2", 1), "DL_Bed2_2": ("SW_Bed2", 1), "DL_Bed1_1": ("SW_Bed1", 1),
-       "DL_Bed1_2": ("SW_Bed1", 1), "DL_Living_1": ("SW_Living", 1), "DL_Living_2": ("SW_Living", 1),
-       "DL_Porch_1": ("SW_Porch", 1), "DL_Porch_2": ("SW_Porch", 1), "DL_Kitchen_1": ("SW_Kitchen", 1),
-       "DL_Kitchen_2": ("SW_Kitchen", 1), "DL_Back": ("SW_Kitchen", 2)}
+
+# the lumen check of the pattern above (the house skill's scripts/lighting_check.py; the user 28 Nov: the pattern places,
+# the calc checks and reports a zone under its target). (key, Thai name, room, y part of the room (from, to), working
+# plane, target lux, MF, pattern). Targets / MF: TIEA, CIBSE, Thammasat 2021 (research of 22 Nov). The hall splits where
+# its switches do: rows 1-2 the living room, rows 3-4 the kitchen.
+LIGHT_ZONES = (("BED1", "ห้องนอน 1", "Bed1", (0, 1), 0.75, 100, 0.8, "2x2"),
+               ("BED2", "ห้องนอน 2", "Bed2", (0, 1), 0.75, 100, 0.8, "2x2"),
+               ("B1", "ห้องน้ำ", "Bath", (0, 1), 0.0, 150, 0.8, "2x1"),
+               ("LIV", "ห้องนั่งเล่น", "Living", (0, 0.5), 0.75, 150, 0.8, "2x2"),
+               ("KIT", "ครัว", "Living", (0.5, 1), 0.75, 300, 0.75, "2x2"),
+               ("PORCH", "เฉลียงหน้าบ้าน", "Porch", (0, 1), 0.0, 100, 0.7, "2x1"))
+LIGHT_EXTRAS = (dict(lamp="DL_Back", name="ไฟชายคาหลังบ้าน", why="ไฟหน้าประตูหลัง D3 ใต้ชายคา (นอกห้อง ไม่มีโซนคำนวณ)"),)
+
+CTL = {'DL_Bed2_1': ('SW_Bed2', 1), 'DL_Bed2_2': ('SW_Bed2', 1), 'DL_Bed2_3': ('SW_Bed2', 1), 'DL_Bed2_4': ('SW_Bed2', 1), 'DL_Bed1_1': ('SW_Bed1', 1), 'DL_Bed1_2': ('SW_Bed1', 1), 'DL_Bed1_3': ('SW_Bed1', 1), 'DL_Bed1_4': ('SW_Bed1', 1), 'DL_Bath_1': ('SW_Bath', 1), 'DL_Bath_2': ('SW_Bath', 1), 'DL_Living_1': ('SW_Porch', 2), 'DL_Living_2': ('SW_Porch', 2), 'DL_Living_3': ('SW_Porch', 2), 'DL_Living_4': ('SW_Porch', 2), 'DL_Kitchen_1': ('SW_Kitchen', 1), 'DL_Kitchen_2': ('SW_Kitchen', 1), 'DL_Kitchen_3': ('SW_Kitchen', 1), 'DL_Kitchen_4': ('SW_Kitchen', 1), 'DL_Porch_1': ('SW_Porch', 1), 'DL_Porch_2': ('SW_Porch', 1), 'DL_Back': ('SW_Kitchen', 2)}
 HEIGHT = dict(sw=EL["sw"]["z"], so=EL["so"]["z"], heater=EL["heater"]["z"] + EL["heater"]["size"][1] / 2 + 0.05,
-              ac=2.30, cu=EL["cu"]["z"])
+              ac=2.30, cu=EL["cu"]["z"], hood=EL["hood"]["z"], tv=EL["tv"]["z"])
+WALL_KINDS = ("sw", "so", "heater", "ac", "hood", "tv")   # a flush 2x4 box in the wall each (the checks read them)
 COUNTER_SOCKET = 1.10   # above FL, in the splash (SO_Kitchen_*)
 SHUNT = dict(AC_Bed1=0.45)   # the AC point beside its unit: along offset from the unit centre (m)
 
@@ -111,9 +156,12 @@ def _runner_gaps(tag, ax):
 
 
 def _between(t, lines, half):
-    """t moved into the middle of the gap between runner lines that holds it, clear of them by half."""
+    """t kept where it is when it clears the runner lines by half (the ceiling sets its runners out round the lamps),
+    else moved into the middle of the gap that holds it."""
     for a, b in zip(lines, lines[1:]):
         if a <= t <= b:
+            if min(t - a, b - t) >= half - 1e-4:   # (the lines are read off float32 vertices: as the read-back check)
+                return t
             return (a + b) / 2 if b - a > 2 * half else t
     return t
 
@@ -143,6 +191,12 @@ def _points():
             x = _between(x, _runner_gaps(room, 0), half)
             y = _between(y, _runner_gaps(room, 1), half)
             out[pid] = dict(kind=kind, room=room, p=Vector((x, y, zc)), n=Vector((0, 0, -1)), gangs=0, zv=zc + EL["void"])
+            continue
+        if kind == "wp":   # outside, on the east wall's outer face: p = the centre of the TOP 4×4 it sits on, z over the ground
+            assert face == "x1", f"{pid}: an outside socket is only modelled on the east wall's outer face"
+            xo = _voids()["Eave"][0][0]
+            p = Vector((xo + EL["box44"]["size"][2] / 2, at, EL["wp"]["z"]))
+            out[pid] = dict(kind=kind, room="Outside", p=p, n=Vector((1, 0, 0)), gangs=gangs, zv=None)
             continue
         n = {"x0": Vector((1, 0, 0)), "x1": Vector((-1, 0, 0)), "y0": Vector((0, 1, 0)), "y1": Vector((0, -1, 0))}[face]
         k = {"x0": rc[0], "x1": rc[2], "y0": rc[1], "y1": rc[3]}[face]
@@ -280,9 +334,12 @@ def build_elec():
                  dl["cut"] / 2 - 0.015, 0.0005)   # the lit lens in the ring
             continue
         t = n.cross(Z) if abs(n.z) < 0.5 else X
-        if k in ("sw", "so"):
+        if k in ("sw", "so", "hood", "tv"):
             _cuboid(bm, p + n * EL["plate"][2] / 2, [t, Z, n], [EL["plate"][0] / 2, EL["plate"][1] / 2, EL["plate"][2] / 2])
             _cuboid(bm, p - n * EL["box"][2] / 2, [t, Z, n], [EL["box"][0] / 2, EL["box"][1] / 2, EL["box"][2] / 2 - 0.0005])
+        elif k == "wp":   # the socket with its cover on the lid of its TOP 4×4 (the box is the run's, e42_conduit_main.py)
+            s = EL["wp"]["size"]
+            _cuboid(bm, p + n * (EL["box44"]["size"][2] / 2 + s[2] / 2), [t, Z, n], [s[0] / 2, s[1] / 2, s[2] / 2])
         elif k == "cu":
             s = EL["cu"]["size"]
             _cuboid(bm, p + n * s[2] / 2, [t, Z, n], [s[0] / 2, s[1] / 2, s[2] / 2])
@@ -305,6 +362,9 @@ def build_elec():
     props = dict(dl=dict(element="piece", type="EL1", th=EL["dl"]["th"]),
                  sw=dict(element="piece", type="EL2", th=EL["sw"]["th"]),
                  so=dict(element="piece", type="EL3", th=EL["so"]["th"]),
+                 hood=dict(element="piece", type="EL3H", th=EL["hood"]["th"]),
+                 tv=dict(element="piece", type="EL3T", th=EL["tv"]["th"]),
+                 wp=dict(element="piece", type="EL3W", th=EL["wp"]["th"]),
                  cu=dict(element="piece", type="EL4", th=EL["cu"]["th"]),
                  heater=dict(element="piece", type="EL5", th=EL["heater"]["th"]),
                  ac=dict(element="piece", type="EL6", th=EL["ac_in"]["th"]),
@@ -312,7 +372,7 @@ def build_elec():
     counts = {k: sum(1 for p in pts.values() if p["kind"] == k) for k in props}
     counts["sw"] = sum(p["gangs"] for p in pts.values() if p["kind"] == "sw")   # one mechanism a gang
     counts["ac_out"] = counts["ac"]
-    mats = dict(dl=white, sw=white, so=white, cu=grey, heater=black, ac=white, ac_out=grey,
+    mats = dict(dl=white, sw=white, so=white, hood=white, tv=white, wp=white, cu=grey, heater=black, ac=white, ac_out=grey,
                 dl_lens=_dl_lens_mat())
     for k, bm in groups.items():
         if k == "dl_lens":   # (no take-off row: part of the fitting)
@@ -365,15 +425,16 @@ def build_elec():
         o = _obj(c, f"EL_Breaker_{a}A", bmesh.new(), grey, element="piece", type=f"EB{a}", count=n,
                  th=f"เบรกเกอร์ลูกย่อย CHANG {a}A 1P (ปลั๊กออน)")
         o.hide_viewport = o.hide_render = True
-    nb = sum(1 for p in pts.values() if p["kind"] in ("sw", "so", "heater", "ac"))
-    for name, th, n in (("EL_Box2x4", "บล็อกฝัง 2×4 (สวิตช์ เต้ารับ จุดต่อเครื่องทำน้ำอุ่น จุดแอร์)", nb),
+    nb = sum(1 for p in pts.values() if p["kind"] in WALL_KINDS)
+    for name, th, n in (("EL_Box2x4", "บล็อกฝัง 2×4 (สวิตช์ เต้ารับ เครื่องดูดควัน ทีวี จุดต่อเครื่องทำน้ำอุ่น จุดแอร์)", nb),
                         ("EL_FlexConn", "คอนเนคเตอร์ท่ออ่อน (2 ตัวต่อเส้น)", 2 * len(R["flex"])),
                         ("EL_WallHoles", "เจาะผนังเหนือฝ้าให้ท่อผ่าน", cross),
                         ("EL_SoffitHoles", "เจาะฝ้าชายคาให้ท่อเมนผ่าน (ท่อขึ้นจากมิเตอร์ + ท่อลงหลังตู้ไฟ)", len(_main_soffit_holes(pts))),
                         ("EL_Chase", "กรีดผนังฝังท่อ (ลงสวิตช์/เต้ารับ · ขึ้นจากตู้ไฟ · สายดิน) + ฉาบปิด — ความยาวรวมใน length", len(R["chase"])),
                         ("EL_Plate1", "หน้ากาก CHANG ซีรีส์ Y 1 ช่อง (สวิตช์ 1 ตัว)", sum(1 for p in pts.values() if p["kind"] == "sw" and p["gangs"] == 1)),
                         ("EL_Plate2", "หน้ากาก CHANG ซีรีส์ Y 2 ช่อง (สวิตช์ 2 ตัว)", sum(1 for p in pts.values() if p["kind"] == "sw" and p["gangs"] == 2)),
-                        ("EL_PlateSO", "หน้ากากเต้ารับคู่ CHANG ซีรีส์ Y (ขนาดช่องตามรุ่น PCH-904 — ยืนยัน)", counts["so"]),
+                        ("EL_PlateSO", "หน้ากากเต้ารับคู่ CHANG ซีรีส์ Y (ขนาดช่องตามรุ่น PCH-904 — ยืนยัน)", counts["so"] + counts["hood"]),
+                        ("EL_PlateTV", "หน้ากากเต้ารับโทรทัศน์ CHANG ซีรีส์ Y (ยืนยันรุ่น)", counts["tv"]),
                         ("EL_PlateBlank", "หน้ากากปิดจุดต่อ (เครื่องทำน้ำอุ่น แอร์)", counts["heater"] + counts["ac"])):
         o = _obj(c, name, bmesh.new(), grey, element="piece", type=name, th=th, count=n)
         o.hide_viewport = o.hide_render = True
@@ -383,7 +444,27 @@ def build_elec():
     bm = bmesh.new()
     _cuboid(bm, mc, [Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))], list(mhs))
     _obj(c, "EL_Meter", bm, grey, element="piece", type="EL0", th=MAIN["th_meter"], count=1)
-    return dict(points=len(pts), wire={k: round(v, 1) for k, v in wire.items()}, crossings=cross)
+    lc, rec = _lighting_record()   # the lumen check's record in the .blend: what nuea-ai-draftcad draws E-28's table from
+    (bpy.data.texts.get(lc.RECORD) or bpy.data.texts.new(lc.RECORD)).from_string(lc.dumps(rec))
+    return dict(points=len(pts), wire={k: round(v, 1) for k, v in wire.items()}, crossings=cross, lighting=lc.report(rec))
+
+
+def _lighting_record():
+    """(module, record): the lumen check of the lamps _points() places, zone by zone (LIGHT_ZONES on the model's
+    room rectangles and ceiling heights), the extras listed apart."""
+    import sys
+    if SKILL_SCRIPTS not in sys.path:
+        sys.path.insert(0, SKILL_SCRIPTS)
+    import lighting_check as lc
+    rooms = _rooms_el()
+    zones = []
+    for key, th, room, (f0, f1), plane, lux, mf, pattern in LIGHT_ZONES:
+        (x0, y0, x1, y1), fl, zc = rooms[room]
+        zones.append(dict(key=key, th=th, rect=(x0, y0 + (y1 - y0) * f0, x1, y0 + (y1 - y0) * f1), h=round(zc - fl, 3),
+                          plane=plane, lux=lux, mf=mf, pattern=pattern))
+    lamps = {pid: (q["p"].x, q["p"].y) for pid, q in _points().items() if q["kind"] == "dl"}
+    lamp = dict(name=EL["dl"]["th"], lm=EL["dl"]["lm"], w=EL["dl"]["w"], size=EL["dl"]["d"], source=EL["dl"]["src"])
+    return lc, lc.check(zones, lamps, lamp, LIGHT_EXTRAS)
 
 
 def _top_box(bm, B, t, spec):
@@ -436,7 +517,7 @@ def selfcheck_elec():
                 assert gap >= EL["dl"]["d"] / 2 + CEIL["cline"][0] / 2 - 1e-4, f"downlight at {c.x:.2f}, {c.y:.2f}: under a runner ({gap:.3f} m)"
         assert any((c - lc).length < 1e-4 and abs(lz1 - z0) < 1e-4 for _, lc, _, lz1 in lens), f"downlight at {c.x:.2f}, {c.y:.2f}: no lens"
     dev_boxes = 0
-    for name in ("EL_sw", "EL_so", "EL_heater", "EL_ac", "EL_cu"):
+    for name in [f"EL_{k}" for k in WALL_KINDS if any(p_["kind"] == k for p_ in _points().values())] + ["EL_cu"]:   # (a kind the house has: its object must exist)
         for vs, c, z0, z1 in isl(name):
             dev_boxes += abs(z1 - z0 - EL["box"][1]) < 1e-4
             P = Vector((c.x, c.y, (z0 + z1) / 2))
@@ -466,7 +547,13 @@ def selfcheck_elec():
         assert any(w.startswith("G") for w, _ in C["wires"]), f"{C['id']}: no earth wire"
     assert len(CIRCUITS) + 1 <= 14, "more circuits than the A14 holds"
     assert all(SHOWER[0] <= c.x <= SHOWER[1] for vs, c, z0, z1 in isl("EL_heater")), "heater outside the shower zone"
+    lc, rec = _lighting_record()   # the stored record is this model's lumen check, every lamp in it
+    txt = bpy.data.texts.get(lc.RECORD)
+    assert txt and json.loads(txt.as_string()) == json.loads(lc.dumps(rec)), f"{lc.RECORD}: missing or stale (rebuild ST12)"
+    assert rec["total"] == len(rings), f"{lc.RECORD}: {rec['total']} lamps, the model has {len(rings)}"
+    below = "".join(f" · {r['room']} {r['lux']} of {r['target']} lx (below target)" for r in rec["rooms"] if not r["ok"])
     return (f"electrical ok: {len(rings)} downlights · {bpy.data.objects['EL_sw'].data['count']} switches · "
             f"{bpy.data.objects['EL_so'].data['count']} sockets · {len(CIRCUITS)} circuits · " +
             " · ".join(f"{o.data['type']} {sum(o.data['lens']):.1f} m" for o in bpy.data.collections[C_ELEC].objects if o.type == "CURVE")
+            + f"\nlighting: {rec['total']} lamps by pattern, lumen check{below or ' all zones at target'}"
             + "\n" + selfcheck_conduit())

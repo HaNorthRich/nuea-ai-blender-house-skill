@@ -9,7 +9,8 @@ exec(open(os.path.join(HERE, "scripts", "e42_struct.py")).read())
 exec(open(os.path.join(globals().get("SKILL_SCRIPTS") or os.path.expanduser("~/.claude/skills/nuea-ai-blender-house/scripts"), "beam_wsd.py")).read())
 
 SLAB_ON_BEAMS = False                           # spec 28 ต.ค.: cast slab on ground (fill to beam top) — no slab load
-SLAB_T = 0.10                                   # used only for a slab carried by the beams (suspended or precast)
+CAST_PANELS = {"ห้องน้ำ", "ระเบียง"}             # 27 Nov: bath and porch are S1 on the beams (ledges) — their load
+SLAB_T = S1["t"]                                # a slab carried by the beams (the S1 panels; suspended or precast)
 SLAB_DL, SLAB_LL = SLAB_T * CRIT["rc"] + CRIT["finish"], CRIT["ll_floor"]      # 360 + 200 kg/m²
 PANELS = [("ห้องนอน 2", "A1", "C2"), ("ห้องน้ำ", "C1", "D2"), ("ห้องนอน 1", "D1", "E2"),
           ("ห้องนั่งเล่น-ครัว", "B2", "E3"), ("ระเบียง", "A2", "B3")]          # slab panels between beams
@@ -54,7 +55,8 @@ def loads():
                 ld[2].append(f"ผนัง {w:.0f}")
                 got += r[1] - r[0]
         assert abs(got - abs(e1[0] - e0[0]) - abs(e1[1] - e0[1])) < 1e-9, f"wall {a}-{b} not fully on beams"
-    for pn, c0, c1 in (PANELS if SLAB_ON_BEAMS else ()):
+    assert CAST_PANELS <= {p[0] for p in PANELS}, f"unknown cast panel: {CAST_PANELS - {p[0] for p in PANELS}}"
+    for pn, c0, c1 in (p for p in PANELS if SLAB_ON_BEAMS or p[0] in CAST_PANELS):
         (x0, y0), (x1, y1) = _xy(c0), _xy(c1)
         sx, sy = x1 - x0, y1 - y0
         assert sx > 0 and sy > 0, f"panel {pn}: corners {c0} {c1}"

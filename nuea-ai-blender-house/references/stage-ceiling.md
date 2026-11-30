@@ -36,6 +36,9 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
 - **Layout that lands every board edge on a runner:**
   - Boards 2.40 along y over cross runners along x @ 0.40 (2.40 = 6 × 0.40).
   - Mains along y @ ≤ 0.80 over them.
+  - **Set out round the downlights** (the user, 28 Nov 2026): a lamp is never moved for a runner. Space the runners evenly; one that lands on a lamp moves off it by the least amount; if that breaks the spacing, step each line back to before the lamp it would cross. A step-back that would leave a sliver (≤ 2 cm) before the room edge splits the last stretch in two instead (E42's bath, 28 Nov). Read the lamp points from the electrical stage's table, which comes from the lumen calc.
+  - In a bathroom, the mains also stay clear of the supply drops that run over the ceiling: the pipe's radius + the hanger spring's half + 1 cm. A hanger on a main there stands in the pipe.
+  - A service hatch sits clear of every lamp (its self-check: no lamp under its opening or frame); E42's is back in the middle of the living room (the user's place) once the hall's lamp rows left it clear.
   - On a hip roof, the long-side rafters run along x every 1.00 m, so mains along y cross one every metre and the
     hangers find steel. Under a hip end the rafters run with the mains: shift the hanger sideways and count a link.
   - Hangers: scan each main every 2 cm (a rafter is 5 cm wide; 10 cm steps missed them) for the roof members

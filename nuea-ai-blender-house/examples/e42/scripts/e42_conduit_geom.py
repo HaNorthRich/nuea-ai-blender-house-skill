@@ -23,8 +23,8 @@ CD = dict(
     pending=set(),   # (points on no route yet: named by the check)
     route_size={"S2+S3+L2-ccw": "3/4", "A1+S1+L1-Bed1": "3/4", "L1+S1+L2-Bed2": "3/4"},   # spec 30 ต.ค.: three circuits share a 3/4" (the 1/2" band was full)
     home_plate={"A1+S1+L1-Bed1"},   # spec 30 ต.ค.: a conduit only passing the living room climbs onto the plate band from the CU
-    dl_face={"DL_Living_1": 2, "DL_Porch_1": 1, "DL_Porch_2": 1},   # a downlight box kept to one face of its room (0 x0, 1 y0,
-    # 2 x1, 3 y1): DL_Living_1's so SW_Living ends its run; the porch lights' on the living room's south wall (flex through it)
+    dl_face={"DL_Porch_1": 1, "DL_Porch_2": 1},   # a downlight box kept to one face of its room (0 x0, 1 y0,
+    # 2 x1, 3 y1): the porch lights' on the living room's south wall (flex through it)
     tie_chase={"SW_Bath"},        # spec 30 ต.ค. (ก): chased into the door-jamb tie (no brick between the bath door and D2)
     drop_lead=0.04, drop_deg=45.0,  # the ground run: straight down this far out of the CU, then 2 bends ≤ this steep into its chase
 )

@@ -3,8 +3,9 @@
 One stage per call, the user checks each before the next:
   ST00 grid · ST01 ฐานแผ่ F1 (pit, compacted sand, lean concrete, rebar mat, footing concrete)
   ST02 ตอม่อ P1 (stub concrete footing top → ground-beam bottom, starter bars, ties)
-  ST03 คานคอดิน GB1 (clear spans between joints, lean concrete, bars, stirrups) + joints J1 + backfill
-  ST04 พื้นหล่อบนดิน GS1 (compacted fill to the beam top, wire mesh, slab) per zone: House, Porch, Bath (−10 cm)
+  ST03 คานคอดิน GB1 (clear spans between joints, lean concrete, bars, stirrups) + joints J1 + backfill + ledges D10/D8
+  ST04 per zone: House = พื้นหล่อบนดิน GS1 (compacted fill to the beam top, wire mesh, slab); Bath (−7 cm) and Porch
+       (−5 cm) = พื้น S1 หล่อในที่ on the beams and ledges with its own bars, over fill as its form
   ST05 เสา C1 (joint top → under the wall plate, ties from the stub top; bars from ST02); cast before the slab
 
 Each footing = an empty F1_<grid> at the footing's bottom centre, parenting one object per work item:
@@ -21,7 +22,7 @@ stage is rebuilt.
     build_columns(); build_ground_slab(); for c in STAGES: print(report(c))
     print(selfcheck())
 """
-import bpy, bmesh, itertools, math
+import bpy, bmesh, itertools, math, re
 
 GL = 0.00                                          # ระดับดินเดิม = top of Ground
 GX = {"1": 0.0, "2": 3.0, "3": 6.0}               # grid lines (column centres), numbers along x
@@ -40,13 +41,12 @@ TYPES = {k: {**t, "bot": t["exc"] + t["sand"] + t["lean"]} for k, t in TYPES.ite
 # Floor (spec 28 ต.ค.): cast slab on ground — soil filled to the beam top, wire mesh 4 mm, slab 7 cm + tiles 3 cm,
 # finished floor kept at +0.45 (porch +0.40), so beam tops = floor − 0.10.
 GB_D = 0.40
-# Round the bath the beams sit 10 cm lower across their whole section (spec 29 ต.ค.: no ledge in the bath): C1-C2,
-# D1-D2, and the whole of A1-E1 / A2-E2 (the bath is mid-span of their 4.50 m A–D span; split at D, A2–D2 lost its
-# continuity over D2 and failed GB4, so the lines stay whole); a concrete curb cast with the slab fills over them up to
-# the slab bottom outside the bath. They step 10 cm at the columns A1, E1, E2 and at the beam end B2.
-GB_LINES = [(a, b, 0.35) for a, b in (("A1", "A2"), ("E1", "E3"), ("B3", "E3"), ("B2", "B3"))] + \
-           [(a, b, 0.25) for a, b in (("A1", "E1"), ("A2", "E2"), ("C1", "C2"), ("D1", "D2"))] + \
-           [(a, b, 0.30) for a, b in (("A2", "A3"), ("A3", "B3"))]   # porch edge: floor 0.40, 5 cm lower
+# 27 Nov: the beams stay at the house's level round the bath; a ledge (บ่า, D-10) on the bath side of its four
+# beams carries the bath's S1 slab, so only the bath is set down (no beam lowered whole, no curb). The porch is S1 too:
+# its two outer beams sit at +0.27 under it, the two on the house side keep +0.35 with a ledge D-8 on the porch side.
+GB_LINES = [(a, b, 0.35) for a, b in (("A1", "A2"), ("E1", "E3"), ("B3", "E3"), ("B2", "B3"),
+                                      ("A1", "E1"), ("A2", "E2"), ("C1", "C2"), ("D1", "D2"))] + \
+           [(a, b, 0.27) for a, b in (("A2", "A3"), ("A3", "B3"))]   # porch edge: S1 0.10 under the floor +0.40
 STUB_GRIDS = {"P1": FOOTINGS["F1"]}
 # b×b stub cast footing top → lowest beam bottom over it (the beam pour takes the joint). The column bars are one
 # piece (spec 28 ต.ค.): L-foot on the mat, up through stub, joint and column to the underside of the column-top
@@ -66,17 +66,33 @@ GBEAM = dict(type="GB1", b=0.20, lean=0.05, pad=0.05, cover=0.03, d=0.012, hook=
              shook=0.075, mid=0.8, sup=0.25, grade="St.240 ksc", bar="DB12 SD40", tie="RB6 SR24")
 # Depth and special bars (n_sp per place) per type; GB4 0.20 × 0.50 is not in S-22: spec 28 ต.ค. (option 1) for the
 # two 4.50 m beams that carry secondary beams once B2/B3/C1/C2 lost their columns (e42_gb_design.py).
-BEAM_TYPES = {"GB1": dict(h=0.40, n_sp=1), "GB4": dict(h=0.50, n_sp=2)}
-LINE_TYPE = {"A1-E1": "GB4", "A2-E2": "GB4"}       # every other line GB1
+# 27 Nov: with the bath's and porch's S1 on the beams, no column added (a beam resting on beams is fine, spans
+# ≤ 4.50 m): line 3 (B3-E3 + A3-B3, B2-B3 resting on it) takes GB4, line 2 (B2-B3 and C1-C2 resting on it) GB5
+# 0.20 × 0.60 (e42_gb_design: GB4 failed there).
+BEAM_TYPES = {"GB1": dict(h=0.40, n_sp=1), "GB4": dict(h=0.50, n_sp=2), "GB5": dict(h=0.60, n_sp=2)}
+LINE_TYPE = {"A1-E1": "GB4", "A2-E2": "GB5", "B3-E3": "GB4", "A3-B3": "GB4"}       # every other line GB1
 # Slab on ground (spec 28 ต.ค.): compacted soil filled from GL to the beam top inside the beams, wire mesh, slab t
 # cast over fill and beams out to the beams' outer faces; the tiles' 3 cm come with the finishes. Zones: plan rects
 # (x0, y0, x1, y1) and their beam top. Mesh @ ms both ways, mcover from the slab edge, wires at mz above the bottom.
 SLAB = dict(type="GS1", t=0.07, md=0.004, ms=0.20, mcover=0.05, mz=0.035, grade="St.240 ksc",
             mesh="Wire mesh 4 มม. @0.20")
-# A zone listed later is cut out of the ones before it (the bath, set 10 cm down between its beams: spec 28 ต.ค.).
+# Cast slab S1 on the beams and ledges (27 Nov: bath and porch), 10 cm, one layer of bars both ways at the
+# bottom (as the training house's S1: RB9 @0.20); the fill under it is only its form. Keys as SLAB's mesh (_mesh_wires).
+S1 = dict(type="S1", t=0.10, md=0.009, ms=0.20, mcover=0.05, cover=0.025, grade="St.240 ksc", bar="RB9 SR24", cast=True)
+S1["mz"] = S1["cover"] + S1["md"] / 2                 # the bottom layer: its cover + half a bar
+# A zone listed later is cut out of the ones before it. Zone top = the slab's underside (fill top).
 ZONES = {"House": ([(-0.10, -0.10, 3.10, 7.60), (3.10, 1.40, 6.10, 7.60)], 0.35),
-         "Porch": ([(3.10, -0.10, 6.10, 1.40)], 0.30),
-         "Bath": ([(-0.025, 3.045, 3.025, 4.455)], 0.25)}   # to the bath's plaster faces (e42_walls), over the lowered beams
+         "Porch": ([(3.10, -0.10, 6.10, 1.40)], 0.27),
+         "Bath": ([(-0.025, 3.045, 3.025, 4.455)], 0.25)}   # to the bath's plaster faces (e42_walls); the beams cut it
+ZONE_SLAB = {"House": SLAB, "Porch": S1, "Bath": S1}
+# Ledges (บ่า) cast with the beams, w × h under the zone's slab on a beam's side: (part, zone, plan box). Type D<drop cm>,
+# drop = beam top − ledge top. L-bars d @ s hooked over from the beam into the ledge, 2 long bars along it.
+LEDGE = dict(w=0.10, h=0.10, d=0.012, s=0.20, first=0.05, cover=0.025, leg=0.177, hook=0.038, ld=0.009,
+             grade="St.240 ksc", bar="DB12 SD40", long="RB9 SR24")
+LEDGE_ROOM = {"Bath": "ห้องน้ำ", "Porch": "พื้นเฉลียง"}   # the ledge's th wording
+LEDGES = [("B1S", "Bath", (0.10, 3.10, 2.90, 3.20)), ("B1N", "Bath", (0.10, 4.30, 2.90, 4.40)),     # on C1-C2, D1-D2
+          ("B1W", "Bath", (0.10, 3.20, 0.20, 4.30)), ("B1E", "Bath", (2.80, 3.20, 2.90, 4.30)),     # on A1-E1, A2-E2
+          ("POW", "Porch", (3.10, 0.10, 3.20, 1.30)), ("PON", "Porch", (3.10, 1.30, 5.90, 1.40))]   # on A2-E2, B2-B3
 # Column C1 b × b on every stub (spec 28 ต.ค.: 0.20 × 0.20), from the highest beam top over it (joint top) up to
 # `top` = floor +0.45 + 3.00 = underside of the steel wall plate (อะเส; no roof beam), capped by a steel plate
 # plate × plate × pt (the user: 16 × 16 cm, 6 mm) whose top is `top`. Its bars come from the stub stage. Ties dt @ s run
@@ -573,7 +589,78 @@ def build_ground_beams():
             c.objects.link(ob)
             if kk == "Exc":
                 ob.display_type, ob.hide_render = "WIRE", True
+    build_ledges()
     return len(lines), len(nodes)
+
+
+def slab_top(zn):
+    """A zone's slab top: its underside (ZONES) + its slab's thickness (ZONE_SLAB)."""
+    return ZONES[zn][1] + ZONE_SLAB[zn]["t"]
+
+
+def _ledge_beam(box):
+    """(beam top, side) of the ground beam a ledge's long side lies against: side -1 = the beam is on the low side of
+    the ledge across its length, +1 = the high side; its far face across (where the L-bars' legs stand)."""
+    ax = 0 if box[2] - box[0] >= box[3] - box[1] else 1
+    lo, hi = (box[0], box[2]) if ax == 0 else (box[1], box[3])
+    a0, a1 = (box[1], box[3]) if ax == 0 else (box[0], box[2])
+    hits = []
+    for (n, _), b in _solids([C_GB]).items():
+        o = bpy.data.objects[n].data
+        if o.get("element") != "concrete" or not str(o.get("type", "")).startswith("GB"):
+            continue
+        b0, b1 = (b[1], b[4]) if ax == 0 else (b[0], b[3])
+        c0, c1 = (b[0], b[3]) if ax == 0 else (b[1], b[4])
+        if min(c1, hi) - max(c0, lo) < 0.5 * (hi - lo):
+            continue
+        if abs(b1 - a0) < 1e-4:
+            hits.append((b[5], -1, b0))
+        elif abs(b0 - a1) < 1e-4:
+            hits.append((b[5], 1, b1))
+    assert len(hits) == 1, f"ledge {box}: {len(hits)} beams along it (want 1)"
+    return ax, hits[0]
+
+
+def build_ledges():
+    """ST03: the ledges (LEDGES) cast with the beams: concrete, L-bars @ s and 2 long bars each."""
+    t, c = LEDGE, bpy.data.collections[C_GB]
+    conc = bpy.data.materials.get("rough_concrete_material_Str_Footings") or mat("M_Concrete", (0.50, 0.50, 0.48), 0.85)
+    steel = mat("M_Rebar", (0.28, 0.17, 0.11), 0.55, 0.6)
+    eb = GBEAM["cover"] + GBEAM["dt"] + t["d"] / 2      # the leg in the beam stands inside its stirrups, as its bars do
+    c1, c2 = t["cover"] + t["d"] / 2, t["cover"] + t["d"] + t["ld"] / 2   # the L's top and tip · the long bars, in the ledge
+    for part, zn, (x0, y0, x1, y1) in LEDGES:
+        top = ZONES[zn][1]
+        ax, (btop, side, far) = _ledge_beam((x0, y0, x1, y1))
+        drop = round((btop - top) * 100)
+        assert drop > 0, f"ledge {part}: not below its beam's top"
+        tn, room = f"D{drop}", LEDGE_ROOM[zn]
+        lo, hi = (x0, x1) if ax == 0 else (y0, y1)
+        near = (y0, y1) if ax == 0 else (x0, x1)
+        outer = near[1] if side < 0 else near[0]                         # the ledge's free face across
+        leg = far - side * eb                                            # the legs stand in the beam, in from its far face
+        tip = outer + side * c1
+        zt = top - c1
+        n = math.ceil((hi - lo - 2 * t["first"]) / t["s"] - 1e-9) + 1
+        us = [lo + t["first"] + i * (hi - lo - 2 * t["first"]) / (n - 1) for i in range(n)]
+        P = (lambda u, v, z: (u, v, z)) if ax == 0 else (lambda u, v, z: (v, u, z))
+        bars = [[P(u, leg, zt - t["leg"]), P(u, leg, zt), P(u, tip, zt), P(u, tip, zt - t["hook"])] for u in us]
+        lv = outer + side * c2
+        longs = [[P(lo + t["cover"], lv, z), P(hi - t["cover"], lv, z)] for z in (top - c2, top - t["h"] + c2)]
+        root = bpy.data.objects.new(f"{tn}_{part}", None)
+        root.empty_display_type, root.empty_display_size = "PLAIN_AXES", 0.2
+        root["type"] = tn
+        c.objects.link(root)
+        D = {"Conc": _box_data(f"{tn}_{part}_Conc", x0, y0, top - t["h"], x1, y1, top, conc, element="concrete",
+                               th=f"คอนกรีตบ่า{room} {t['w']:.2f}×{t['h']:.2f}", type=tn, grade=t["grade"]),
+             "Bars": _rebar_data(f"{tn}_{part}_Bars", bars, t["d"], steel, element="rebar", th=f"เหล็กบ่า{room}",
+                                 type=tn, bar=t["bar"], dia_mm=round(t["d"] * 1000), spacing=t["s"]),
+             "Long": _rebar_data(f"{tn}_{part}_Long", longs, t["ld"], steel, element="rebar", th=f"เหล็กนอนบ่า{room}",
+                                 type=f"{tn}_long", bar=t["long"], dia_mm=round(t["ld"] * 1000))}
+        for key, data in D.items():
+            ob = bpy.data.objects.new(f"{tn}_{part}_{key}", data)
+            ob.parent = root
+            c.objects.link(ob)
+    return len(LEDGES)
 
 
 def _zones():
@@ -616,8 +703,8 @@ def _mesh_wires(rects, z, t):
 
 
 def build_ground_slab():
-    """ST04: per zone the compacted fill (GL → beam top, around beams and joints), the wire mesh and the slab."""
-    t, tn = SLAB, SLAB["type"]
+    """ST04: per zone the compacted fill (GL → slab underside, around beams, ledges and joints), then its slab
+    (ZONE_SLAB): GS1 on the fill with wire mesh, or S1 on the beams and ledges with its bars."""
     # rounded: float32 beam tops (0.34999999) would leave micron slivers of fill on top of the cut
     # + the columns: a column on a lowered joint (round the bath) starts below the fill top
     cutters = [tuple(round(x, 5) for x in b) for b in _solids([C_STUB, C_GB]).values()] + _col_prisms()
@@ -628,6 +715,8 @@ def build_ground_slab():
     fill_m = mat("M_Fill", (0.45, 0.33, 0.22), 0.95)
     steel = mat("M_Rebar", (0.28, 0.17, 0.11), 0.55, 0.6)
     for zn, (rects, top) in _zones().items():
+        t = ZONE_SLAB[zn]
+        tn, cast = t["type"], bool(t.get("cast"))
         loc = (rects[0][0], rects[0][1], top)
         rel = lambda b: tuple(b[i] - loc[i % 3] for i in range(6))
         curb = []   # over beams set lower than this zone's fill (round the bath): concrete up to the slab, cast with it
@@ -637,18 +726,23 @@ def build_ground_slab():
                     curb += _cut((max(b[0], x0), max(b[1], y0), b[5], min(b[3], x1), min(b[4], y1), top), cutters + curb)
         fill = [q for x0, y0, x1, y1 in rects for q in _cut((x0, y0, GL, x1, y1, top), cutters + curb)]
         slab = [q for x0, y0, x1, y1 in rects for q in _cut((x0, y0, top, x1, y1, top + t["t"]), _col_prisms() + beams)]   # the bath's: round the corner joints
-        area = sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in rects)
-        wires = [[tuple(p[i] - loc[i] for i in range(3)) for p in w] for w in _mesh_wires(rects, top + t["mz"], t)]
+        # S1's bars lie in its own concrete (between the beams), the mesh of a slab on fill over the whole zone
+        under_bars = [(q[0], q[1], q[3], q[4]) for q in slab] if cast else rects
+        area = sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in under_bars)
+        wires = [[tuple(p[i] - loc[i] for i in range(3)) for p in w] for w in _mesh_wires(under_bars, top + t["mz"], t)]
         D = {
             "Fill": _boxes_data(f"{tn}_{zn}_Fill", [rel(b) for b in fill], fill_m, element="fill",
-                                th="ดินถมบดอัดใต้พื้น", type=tn),
-            "Conc": _boxes_data(f"{tn}_{zn}_Conc", [rel(b) for b in slab], conc, element="concrete", th=f"พื้นหล่อบนดิน {t['t'] * 100:.0f} ซม.", type=tn,
-                                grade=t["grade"]),
+                                th="ดินถมบดอัดใต้พื้น (แบบหล่อพื้น)" if cast else "ดินถมบดอัดใต้พื้น", type=tn),
+            "Conc": _boxes_data(f"{tn}_{zn}_Conc", [rel(b) for b in slab], conc, element="concrete",
+                                th=f"คอนกรีตพื้น {tn} หล่อในที่ {t['t'] * 100:.0f} ซม." if cast else f"พื้นหล่อบนดิน {t['t'] * 100:.0f} ซม.",
+                                type=tn, grade=t["grade"]),
             **({"Curb": _boxes_data(f"{tn}_{zn}_Curb", [rel(b) for b in curb], conc, element="concrete", type=f"{tn}C",
                                     th="คันคอนกรีตเหนือคานลดระดับรอบห้องน้ำ (เทพร้อมพื้น)", grade=t["grade"],
                                     on_fill=True)} if curb else {}),
-            "Mesh": _rebar_data(f"{tn}_{zn}_Mesh", wires, t["md"], steel, element="mesh", th="ไวร์เมชพื้น",
-                                type=tn, bar=t["mesh"], dia_mm=round(t["md"] * 1000), spacing=t["ms"], area=area),
+            **({"Bars": _rebar_data(f"{tn}_{zn}_Bars", wires, t["md"], steel, element="rebar", th=f"เหล็กพื้น {tn}",
+                                    type=tn, bar=t["bar"], dia_mm=round(t["md"] * 1000), spacing=t["ms"], area=area)} if cast else
+               {"Mesh": _rebar_data(f"{tn}_{zn}_Mesh", wires, t["md"], steel, element="mesh", th="ไวร์เมชพื้น",
+                                    type=tn, bar=t["mesh"], dia_mm=round(t["md"] * 1000), spacing=t["ms"], area=area)}),
         }
         root = bpy.data.objects.new(f"{tn}_{zn}", None)
         root.empty_display_type, root.empty_display_size = "PLAIN_AXES", 0.3
@@ -1020,8 +1114,8 @@ def report(coll=C_FOOT):
         out.append(f"ขุดร่องคานเพิ่มนอกหลุมฐาน {dug - pit:.3f} ลบ.ม. → ขุดรวม {dug:.3f} ลบ.ม.")
         out.append(f"ดินถมกลับหลุมและร่องถึงระดับดินเดิม {back:.3f} ลบ.ม. = ขุดรวม {dug:.3f} − ฐาน/ตอม่อ/คาน/หัวเสา/"
                    f"คอนกรีตหยาบ/ทรายที่อยู่ใต้ดิน {taken:.3f} (ดินเหลือ {taken:.3f} ลบ.ม.)")
-    if coll == C_SLAB and ("fill", SLAB["type"]) in r:
-        fill, left = r[("fill", SLAB["type"])]["vol"], _earth()[3]
+    if coll == C_SLAB and any(e == "fill" for e, _ in r):
+        fill, left = sum(x["vol"] for (e, _), x in r.items() if e == "fill"), _earth()[3]
         out.append(f"ดินถมใต้พื้น {fill:.3f} − ดินเหลือจากงานขุด {left:.3f} = ต้องหาดินเพิ่ม {fill - left:.3f} ลบ.ม. "
                    f"(ปริมาตรบดอัดแล้ว ยังไม่คูณค่ายุบตัว)")
     return "\n".join(out)
@@ -1090,12 +1184,22 @@ def selfcheck():
         for name, *_, on in lines:
             for i, (_, g) in enumerate(on):
                 endf[g] = endf.get(g, 0) + (1 if i in (0, len(on) - 1) else 2) * t["b"] * hl[name]
+        # a ledge is cast with the beams: the beam or joint sides it lies against need no form (vertical faces in contact)
+        def contact(p, q):
+            return sum(max(0, min(p[j + 3], q[j + 3]) - max(p[j], q[j])) * max(0, min(p[k + 3], q[k + 3]) - max(p[k], q[k]))
+                       for i, j, k in ((0, 1, 2), (1, 0, 2)) if abs(p[i + 3] - q[i]) < 1e-5 or abs(q[i + 3] - p[i]) < 1e-5)
+        ledge_b = [b for (n, _), b in _solids([C_GB]).items() if re.match(r"D\d+_\w+_Conc$", n)]
+        held = {}
+        for (n, _), b in _solids([C_GB]).items():
+            k = str(bpy.data.objects[n].data.get("type", ""))
+            if bpy.data.objects[n].data.get("element") == "concrete" and not k.startswith("D"):
+                held[k] = held.get(k, 0.0) + sum(contact(b, q) for q in ledge_b)
         for tn in {_bt(n)[0] for n in hl}:
             ns = [n for n in hl if _bt(n)[0] == tn]
             eq(r[("concrete", tn)]["vol"], sum(t["b"] * hl[n] * net[n] for n in ns), f"{tn} concrete")
-            eq(r[("concrete", tn)]["side"], sum(2 * hl[n] * net[n] for n in ns), f"{tn} formwork")
+            eq(r[("concrete", tn)]["side"], sum(2 * hl[n] * net[n] for n in ns) - held.get(tn, 0.0), f"{tn} formwork")
         eq(r[("concrete", "J1")]["vol"], sum(jb[g] ** 2 * hj[g] for g in jb), "joint concrete")
-        eq(r[("concrete", "J1")]["side"], sum(4 * jb[g] * hj[g] - endf[g] for g in jb), "joint formwork")
+        eq(r[("concrete", "J1")]["side"], sum(4 * jb[g] * hj[g] - endf[g] for g in jb) - held.get("J1", 0.0), "joint formwork")
         # lean: the pieces the builder cut must add up to the union of the full strips (cell count), plus a joint-size
         # square under every joint that has no stub
         stubs = {g for gs in STUB_GRIDS.values() for g in gs}
@@ -1105,7 +1209,27 @@ def selfcheck():
         eb = t["cover"] + t["dt"] + t["d"] / 2
         anchor = lambda on: (jb[on[0][1]] + jb[on[-1][1]]) / 2 - 2 * eb + 2 * t["hook"]   # into both end joints
         # 4 main bars end to end; n_sp specials each: bottom mid·L per span, top sup·L each side of every joint
-        eq(sum(sum(x["bars"]) for (e, _), x in r.items() if e == "rebar"),
+        # ledges: their concrete is LEDGES' boxes, each sits under its zone's slab against a beam (_ledge_beam)
+        for part, zn, bx in LEDGES:
+            tn = f"D{round((_ledge_beam(bx)[1][0] - ZONES[zn][1]) * 100)}"
+            o = bpy.data.objects[f"{tn}_{part}_Conc"]
+            vs = [o.matrix_world @ v.co for v in o.data.vertices]
+            got = (min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs), max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs))
+            want = (bx[0], bx[1], ZONES[zn][1] - LEDGE["h"], bx[2], bx[3], ZONES[zn][1])
+            assert all(abs(p - q) < 1e-5 for p, q in zip(got, want)), f"ledge {part} off its place: {got}"
+            assert len(bpy.data.objects[f"{tn}_{part}_Bars"].data.splines) >= 2, f"ledge {part}: no L-bars"
+            # every bar point inside the ledge or the beam it hangs from, at least half a bar in from their faces
+            beam_b = max((b for (n, _), b in _solids([C_GB]).items() if str(bpy.data.objects[n].data.get("type", "")).startswith("GB")
+                          and bpy.data.objects[n].data.get("element") == "concrete"), key=lambda b: _touch(b, want))   # along its length
+            for key, d in (("Bars", LEDGE["d"]), ("Long", LEDGE["ld"])):
+                o = bpy.data.objects[f"{tn}_{part}_{key}"]
+                for sp in o.data.splines:
+                    for q in sp.points:
+                        p = o.matrix_world @ q.co.xyz
+                        assert any(all(b[k] + d / 2 - 1e-6 <= p[k] <= b[k + 3] - d / 2 + 1e-6 for k in range(3))
+                                   for b in ((want,) if key == "Long" else (want, beam_b))), \
+                            f"ledge {part}: a {key.lower()} bar point out of its concrete at {tuple(round(v, 3) for v in p)}"
+        eq(sum(sum(x["bars"]) for (e, k), x in r.items() if e == "rebar" and not k.startswith("D")),
            sum((4 + _bt(name)[1]["n_sp"]) * anchor(on) + G * (4 + _bt(name)[1]["n_sp"] * (t["mid"] + 2 * t["sup"]))
                for name, _, _, _, G, on in lines), "GB bars")
         # trench: the builder's cut pieces must fill the union (cell count) of every lean piece dug up to GL
@@ -1160,26 +1284,34 @@ def selfcheck():
         colls.append(C_COL)
     sl = bpy.data.collections.get(C_SLAB)
     if C_GB in colls and sl and sl.objects:
-        r, t, tn = qto(C_SLAB), SLAB, SLAB["type"]
+        r = qto(C_SLAB)
         under = list(_solids([C_STUB, C_GB]).values())
+        slabs = _solids([C_SLAB])
         Z = _zones()
         area = {zn: sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in rects) for zn, (rects, _) in Z.items()}
         # zones cut out of each other still cover the plan once (cell count of the uncut rects)
         eq(sum(area.values()), _union_volume([(r[0], r[1], 0.0, r[2], r[3], 1.0) for rs, _ in ZONES.values() for r in rs]),
            "slab zones cover the plan once")
-        holes = sum(_vol(i) for c in _col_prisms() + under for rs, top in Z.values() for x0, y0, x1, y1 in rs   # columns,
-                    if (i := _inter(c, (x0, y0, top, x1, y1, top + t["t"]))))                                     # bath corner joints
-        eq(r[("concrete", tn)]["vol"], t["t"] * sum(area.values()) - holes, f"{tn} slab")
-        eq(r[("mesh", tn)]["area"], sum(area.values()), f"{tn} mesh area")
+        for tn in sorted({ZONE_SLAB[zn]["type"] for zn in Z}):   # per slab type: its zones × its thickness
+            zs, t = [zn for zn in Z if ZONE_SLAB[zn]["type"] == tn], next(ZONE_SLAB[zn] for zn in Z if ZONE_SLAB[zn]["type"] == tn)
+            holes = sum(_vol(i) for zn in zs for c in _col_prisms() + under for x0, y0, x1, y1 in Z[zn][0]   # columns, the
+                        if (i := _inter(c, (x0, y0, Z[zn][1], x1, y1, Z[zn][1] + t["t"]))))                  # beams round S1
+            eq(r[("concrete", tn)]["vol"], t["t"] * sum(area[zn] for zn in zs) - holes, f"{tn} slab")
+            if not t.get("cast"):
+                eq(r[("mesh", tn)]["area"], sum(area[zn] for zn in zs), f"{tn} mesh area")
         # fill: zone × (top − GL) minus what the beams and joints already fill there (solids are disjoint)
-        curb = r.get(("concrete", f"{tn}C"), {}).get("vol", 0.0)   # the curb fills over the lowered beams
-        eq(r[("fill", tn)]["vol"] + curb, sum(area[zn] * (top - GL) - sum(_vol(i) for x0, y0, x1, y1 in rects for s in under + _col_prisms()
+        curb = sum(x["vol"] for (e, k), x in r.items() if e == "concrete" and k.endswith("C"))   # over lowered beams
+        eq(sum(x["vol"] for (e, _), x in r.items() if e == "fill") + curb, sum(area[zn] * (top - GL) - sum(_vol(i) for x0, y0, x1, y1 in rects for s in under + _col_prisms()
                                                                   if (i := _inter(s, (x0, y0, GL, x1, y1, top))))
-                                       for zn, (rects, top) in Z.items()), f"{tn} fill")
-        # mesh read back: a square of half-size mcover around every wire end lies inside its zone; gaps ≤ ms
+                                       for zn, (rects, top) in Z.items()), "slab fill")
+        # mesh / S1 bars read back: a square of half-size mcover around every wire end lies inside its zone (S1: inside
+        # its own concrete); gaps ≤ ms
         for zn, (rects, top) in Z.items():
-            o, cv = bpy.data.objects[f"{tn}_{zn}_Mesh"], t["mcover"] - 1e-6
-            zone = [(x0, y0, 0.0, x1, y1, 1.0) for x0, y0, x1, y1 in rects]
+            t = ZONE_SLAB[zn]
+            tn, cast = t["type"], bool(t.get("cast"))
+            o, cv = bpy.data.objects[f"{tn}_{zn}_{'Bars' if cast else 'Mesh'}"], t["mcover"] - 1e-6
+            zone = [(b[0], b[1], 0.0, b[3], b[4], 1.0) for (n, _), b in slabs.items() if n == f"{tn}_{zn}_Conc"] if cast \
+                else [(x0, y0, 0.0, x1, y1, 1.0) for x0, y0, x1, y1 in rects]
             for sp in o.data.splines:
                 for p in (o.matrix_world @ q.co.xyz for q in sp.points):
                     assert not _cut((p.x - cv, p.y - cv, 0.0, p.x + cv, p.y + cv, 1.0), zone), f"mesh cover: {zn} {p}"
@@ -1198,12 +1330,16 @@ def selfcheck():
                         assert any(c[0] - 1e-6 <= P[0] <= c[3] + 1e-6 and c[1] - 1e-6 <= P[1] <= c[4] + 1e-6 and c[2] <= P[2] <= c[5]
                                    for c in curbs + conc_gb + _col_prisms()), f"{zn}: soil over a lowered beam at {P[0]:.2f}, {P[1]:.2f}"
         for (n, _), b in _solids([C_SLAB]).items():   # slab on the beam tops, fill from GL up to them
-            top = ZONES[n.split("_")[1]][1]
+            zn = n.split("_")[1]
+            top, t = ZONES[zn][1], ZONE_SLAB[zn]
             if n.endswith("_Curb"):   # up to the slab, standing on a beam set lower than this zone
                 assert abs(b[5] - top) < 1e-5 and any(abs(u[5] - b[2]) < 1e-5 and u[0] - 1e-5 <= b[0] and b[3] <= u[3] + 1e-5
                                                       and u[1] - 1e-5 <= b[1] and b[4] <= u[4] + 1e-5 for u in under), f"{n} not on a beam"
                 continue
             lo, hi = (top, top + t["t"]) if n.endswith("_Conc") else (GL, top)
+            if n.endswith("_Fill"):   # fill may stop under a ledge hanging into its zone
+                assert abs(b[2] - lo) < 1e-5 and b[5] <= hi + 1e-5, f"{n} off its level"
+                continue
             assert abs(b[2] - lo) < 1e-5 and abs(b[5] - hi) < 1e-5, f"{n} off its level"
         msg.append(f"{len(ZONES)} slab zones")
         colls.append(C_SLAB)

@@ -21,7 +21,8 @@ expect("floor joints 3 mm drawn, spec 2", lambda: (FT["floor"].__setitem__("join
 expect("tiles 80 x 80 drawn", lambda: (FT["floor"].__setitem__("size", (0.80, 0.80, 0.0095)), build_tiles(), FT["floor"].__setitem__("size", (0.60, 0.60, 0.0095))))
 expect("splash 60 cm", param(KITCHEN, "splash", 0.60))
 expect("shower waterproofing 1.20", param(WP, "shower", 1.20))
-expect("walls 30 cm short of the ceiling", lambda: (CEIL.__setitem__("h_bath", 2.30), build_tiles(), CEIL.__setitem__("h_bath", 2.60)))
+hb = CEIL["h_bath"]
+expect("walls 30 cm short of the ceiling", lambda: (CEIL.__setitem__("h_bath", 2.30), build_tiles(), CEIL.__setitem__("h_bath", hb)))
 expect("4 risers of 10 cm drawn", lambda: (STEPS.__setitem__("rise", 4), build_steps(), build_tiles(), STEPS.__setitem__("rise", 3)))
 def no_spare():
     global SPARE

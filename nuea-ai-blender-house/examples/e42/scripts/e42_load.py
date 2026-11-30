@@ -10,7 +10,8 @@ import bpy
 
 E42_MODULES = ("e42_struct.py", "e42_walls.py", "e42_roof.py", "e42_roof_trim.py", "e42_fascia.py", "e42_ceiling.py",
                "e42_paint.py", "e42_tiles.py", "e42_elec.py", "e42_conduit_geom.py", "e42_conduit.py",
-               "e42_conduit_route.py", "e42_conduit_main.py", "e42_conduit_check.py", "e42_units.py")
+               "e42_conduit_route.py", "e42_conduit_main.py", "e42_conduit_check.py", "e42_units.py",
+               "e42_sanitary.py", "e42_sanitary_check.py", "e42_fixtures.py", "e42_contract.py")
 E42_DIR = globals().get("E42_DIR") or _os.path.join(_os.path.dirname(bpy.data.filepath), "scripts")
 SKILL_SCRIPTS = globals().get("SKILL_SCRIPTS") or _os.path.normpath(_os.path.join(E42_DIR, "..", "..", "..", "scripts"))   # (examples/e42/scripts → the skill's scripts)
 if "house_helpers" not in bpy.data.texts:   # a new file: the skill's helpers.py as the text block (self-contained .blend)

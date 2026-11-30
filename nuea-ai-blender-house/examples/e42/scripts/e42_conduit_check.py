@@ -69,7 +69,7 @@ def _check_boxes(runs):
     """A conduit inside a box — a TOP box (pull / downlight) or a wall device's flush 2×4 (read from the model) — ends
     there: nothing passes through a box it does not enter. → the box count."""
     boxes = []
-    for name in ("EL_box24", "EL_box44", "EL_sw", "EL_so", "EL_heater", "EL_ac"):
+    for name in ["EL_box24", "EL_box44"] + [f"EL_{k}" for k in WALL_KINDS if any(p_["kind"] == k for p_ in _points().values())]:
         for vs, _ in _islands(bpy.data.objects[name]):
             lo = Vector([min(v[k] for v in vs) for k in range(3)])
             hi = Vector([max(v[k] for v in vs) for k in range(3)])
@@ -153,7 +153,7 @@ def _check_walls(runs):
     pts = _points()
     def dev_at(e):   # the wall device / CU whose box e is in
         for pid, p in pts.items():
-            if p["kind"] in ("sw", "so", "heater", "ac", "cu"):
+            if p["kind"] in WALL_KINDS + ("cu",):
                 hw = (EL["cu"]["size"] if p["kind"] == "cu" else EL["box"])[0] / 2 + 0.02
                 if (e.xy - p["p"].xy).length < hw and abs(e.z - p["p"].z) < 0.40:
                     return pid
@@ -231,7 +231,7 @@ def _check_wire(runs):
     pts = _points()
     byid = {C["id"]: C for C in CIRCUITS}
     boxes = []
-    for name in ("EL_box24", "EL_box44", "EL_sw", "EL_so", "EL_heater", "EL_ac", "EL_cu"):
+    for name in ["EL_box24", "EL_box44"] + [f"EL_{k}" for k in WALL_KINDS if any(p_["kind"] == k for p_ in _points().values())] + ["EL_cu"]:
         for vs, _ in _islands(bpy.data.objects[name]):
             lo = Vector([min(v[k] for v in vs) for k in range(3)])
             hi = Vector([max(v[k] for v in vs) for k in range(3)])
@@ -249,8 +249,10 @@ def _check_wire(runs):
     def dev_in(k):
         lo, hi, n = boxes[k]
         c = (lo + hi) / 2
-        return {pid for pid, p in pts.items() if p["kind"] in ("sw", "so", "heater", "ac") and (p["p"].xy - c.xy).length < 0.06
-                and lo.z - 0.01 <= p["p"].z <= hi.z + 0.01} if not n.startswith("EL_box") else set()
+        if n.startswith("EL_box"):   # a TOP box: an outside socket sitting on it (WP_Pump) is reached there
+            return {pid for pid, p in pts.items() if p["kind"] == "wp" and (p["p"] - c).length < 0.01}
+        return {pid for pid, p in pts.items() if p["kind"] in WALL_KINDS and (p["p"].xy - c.xy).length < 0.06
+                and lo.z - 0.01 <= p["p"].z <= hi.z + 0.01}
     flex = bpy.data.objects["EL_Flex"].data
     dl_of = {}   # TOP box → the downlights its flex reaches
     wire = {}
@@ -329,8 +331,8 @@ def _check_takeoff(runs):
             assert len(lens) == len(Ps) and all(abs(l - _path_len(P)) < 1e-3 for l, P in zip(lens, Ps)), \
                 f"{o.name}: conduit length taken off {sum(lens):.2f} m in {len(lens)} pieces, the model {sum(map(_path_len, Ps)):.2f} m in {len(Ps)}"
             assert o.data["bends"] == 0, f"{o.name}: {o.data['bends']} elbows taken off (the user: bent on site)"
-            if o.name.startswith("EL_Conduit_"):   # (MAIN's piece out of doors: clipped all along)
-                v = sum(_path_len(P) if c == "MAIN" and t == "MAIN_box" else sum((q - p).length for p, q in zip(P, P[1:]) if min(p.z, q.z) > zmin)
+            if o.name.startswith("EL_Conduit_"):   # (the pieces out of doors -- MAIN's, the pump's -- clipped all along)
+                v = sum(_path_len(P) if (c, t) in (("MAIN", "MAIN_box"), ("P1", "WP_Pump")) else sum((q - p).length for p, q in zip(P, P[1:]) if min(p.z, q.z) > zmin)
                         for c, t, P in zip(o.data["circ"], o.data["to"], Ps))
                 assert abs(o.data["vlen"] - v) < 1e-3, f"{o.name}: clipped length {o.data['vlen']:.2f} m taken off, the model {v:.2f}"
     assert O["EL_FlexConn"].data["count"] == 2 * len(O["EL_Flex"].data.splines), "EL_FlexConn: not 2 a flex"

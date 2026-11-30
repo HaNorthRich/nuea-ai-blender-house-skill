@@ -10,13 +10,14 @@ DOOR = dict(jw=0.032, depth=0.10, t_leaf=0.035, inset=0.005, under=0.010, hinge=
             hinge_th="บานพับ HAFELE 4 × 3 นิ้ว (แพ็ก 2 ตัว · นับเป็นแพ็ก)")
 DOORSET = {"D2": dict(leaf=(0.80, 2.00), leaf_t=("DR1", "ประตู uPVC MASTERWOOD 80 × 200 ซม. (เจาะลูกบิด)"),
                       frame_t=("DF1", "วงกบ WPC KASSA T1 80 × 200 ซม."), handle_t=("DH1", "มือจับก้านโยก YALE YLL-YK-ZN006")),
-           "D4": dict(leaf=(0.70, 2.00), leaf_t=("DR2", "ประตู uPVC ECO DOOR W2 70 × 200 ซม. (เจาะลูกบิด)"),
+           "D3": dict(leaf=(0.70, 2.00), leaf_t=("DR2", "ประตู uPVC ECO DOOR W2 70 × 200 ซม. (เจาะลูกบิด)"),
                       frame_t=("DF2", "วงกบ WPC ECO DOOR TVWG-100 70 × 200 ซม."), handle_t=("DH2", "ลูกบิดห้องน้ำ HAFELE 489.93.271"))}
-DOORSET["D3"] = DOORSET["D2"]   # the kitchen door: the bedrooms' (spec 31 ต.ค.)
+# the kitchen door is a D2: the bedrooms' door (spec 31 ต.ค.). The user 28 Nov 2026: one code per door of the same
+# size and make, and codes run D1, D2, D3 with no gap (was D3 kitchen, D4 bath)
 # hinge end along the line, swing across it (into the room), and the switch the latch goes beside (the user confirmed 31 ต.ค.:
 # latch by the switch, the leaf opens back against the nearest cross wall)
-SWING = {"D2_Bed2": ("c1", -1, "SW_Bed2"), "D2_Bed1": ("c0", -1, "SW_Bed1"), "D4_Bath": ("c0", -1, "SW_Bath"),
-         "D3_Kitchen": ("c0", -1, "SW_Kitchen")}
+SWING = {"D2_Bed2": ("c1", -1, "SW_Bed2"), "D2_Bed1": ("c0", -1, "SW_Bed1"), "D3_Bath": ("c0", -1, "SW_Bath"),
+         "D2_Kitchen": ("c0", -1, "SW_Kitchen")}
 # aluminium: frame face fw, 10 cm deep (the listings); sashes sw × sd on tracks `track` apart; 5 mm glass; screens on
 # the room side; louvre blades lapping blade_lap
 ALU = dict(fw=0.030, depth=UNIT_DEPTH, sw=0.035, sd=0.025, track=0.035, lap=0.040, glass=0.005, scr_w=0.020, scr_d=0.010,
@@ -328,7 +329,7 @@ def selfcheck_units():
         assert len(hb_n) == DOOR["hinges"], f"{n}: {len(hb_n)} hinges"
         assert all(abs((b[l["ax"]] + b[l["ax"] + 3]) / 2 - (hinge_u - dl * DOOR["hinge"][0] / 2)) < 1e-4 for b in hb_n), f"{n}: a hinge off the hinge edge"
         for pid, q in pts.items():   # a device inside the quarter disc the leaf sweeps (exact, 5 cm margin)
-            if q["kind"] in ("sw", "so", "heater", "cu") and q["p"].z < e1:
+            if q["kind"] in WALL_KINDS + ("cu",) and q["p"].z < e1:
                 du, dv = (q["p"][l["ax"]] - hinge_u) * dl, (q["p"][1 - l["ax"]] - l["k"] - vm) * s
                 assert not (du > -0.05 and dv > -0.05 and math.hypot(max(du, 0), max(dv, 0)) < w + 0.05), f"{n}: {pid} in the swing"
         for deg in range(0, 91, 5):   # as it opens, in plan: its swing face, and the handle 6 cm off it near the latch

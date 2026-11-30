@@ -49,3 +49,37 @@ def _main_run(out, pts):
     out["boxes"].append((B, Vector((0, 1, 0)), pb))   # (lid on t × Z = +x: out)
     out["cross"] += 1
     return M, Vector((md / 2, mw / 2, mh / 2))
+
+
+PUMP = dict(z_run=2.75, dy=0.17)   # the pump's conduit: along the outer face over door D3's head (2.50), under the soffit;
+#                                    its box beside MAIN's behind the CU (dy along the wall from the CU's centre)
+
+
+def _pump_run(out, pts):
+    """Lay P1 into out (the user 28 Nov, E-29): from the CU's back straight through the east wall into a TOP 4×4 on the
+    outer face beside MAIN's, up the face to z_run, north along it, down into the TOP 4×4 the pump's weatherproof
+    socket sits on (WP_Pump). 1/2" PVC on clips, bends at the 3/4" radius as every run."""
+    cu, wp = pts["CU"], pts["WP_Pump"]
+    xo = _voids()["Eave"][0][0]
+    pb = EL["box44"]["size"]
+    r = CD["rmin"]["3/4"]
+    x = xo + pb[2] / 2
+    y1, zc = cu["p"].y + PUMP["dy"], cu["p"].z
+    assert abs(PUMP["dy"]) + pb[0] / 2 < EL["cu"]["size"][0] / 2 + 0.06 and abs(PUMP["dy"]) > pb[0] + 0.01, \
+        "P1: its box must sit behind the CU, clear of MAIN's"
+    B1, B2 = Vector((x, y1, zc)), wp["p"]
+    zr = PUMP["z_run"]
+    assert zr - r > B1.z + pb[1] / 2 and zr + r < _voids()["Eave"][2], "P1: its run is not between the boxes and the soffit"
+    sharp = [Vector((x, y1, zc + pb[1] / 2)), Vector((x, y1, zr)), Vector((x, B2.y, zr)), Vector((x, B2.y, B2.z + pb[1] / 2))]
+    up, _ = _round3(sharp, [0, r, r, 0])
+    thru = [Vector((cu["p"].x - 0.001, y1, zc)), Vector((xo + 0.001, y1, zc))]   # (a hole straight through, out of the CU's back: every piece hangs off the CU)
+    C = next(c for c in CIRCUITS if c["id"] == "P1")
+    for to, P in (("P1_box", thru), ("WP_Pump", up)):
+        out["runs"].setdefault(C["conduit"], []).append(("P1", to, P))
+        L = sum((q - p).length for p, q in zip(P, P[1:]))
+        for w, k in C["wires"]:
+            out["wire"][w] = out["wire"].get(w, 0.0) + k * (L + 2 * EL["slack"])
+        out["vlen"][C["conduit"]] = out["vlen"].get(C["conduit"], 0.0) + (L if to == "WP_Pump" else 0.0)   # (clipped: outdoors)
+    for B in (B1, B2):
+        out["boxes"].append((B, Vector((0, 1, 0)), pb))   # (lid on t × Z = +x: out)
+    out["cross"] += 1

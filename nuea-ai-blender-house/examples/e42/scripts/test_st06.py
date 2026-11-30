@@ -58,7 +58,7 @@ must_fail_build("bead on top of the plaster", lambda: globals().update(
     lambda: globals().update(_bead=bd))
 op0 = list(OPENINGS)
 def old_bath_door():   # spec 29 ต.ค.: the bath door was 0.70 wide
-    OPENINGS[:] = [(n, l, 3.40, 4.10, z0, z1) if n == "D4_Bath" else (n, l, c0_, c1_, z0, z1) for n, l, c0_, c1_, z0, z1 in op0]
+    OPENINGS[:] = [(n, l, 3.40, 4.10, z0, z1) if n == "D3_Bath" else (n, l, c0_, c1_, z0, z1) for n, l, c0_, c1_, z0, z1 in op0]
 must_fail_build("bath door 0.70 (old)", old_bath_door, lambda: OPENINGS.__setitem__(slice(None), op0))
 must_fail_build("bedroom door 2.10 high", lambda: OPENINGS.__setitem__(slice(None), [(n, l, a_, b_, z0, 2.55 if n == "D2_Bed1" else z1) for n, l, a_, b_, z0, z1 in op0]),
                 lambda: OPENINGS.__setitem__(slice(None), op0))

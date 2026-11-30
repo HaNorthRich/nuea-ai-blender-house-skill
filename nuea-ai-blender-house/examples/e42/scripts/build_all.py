@@ -28,6 +28,10 @@ BUILD_STAGES = (   # (not STAGES: e42_struct has one, and every module shares th
     ("ST12 electrical and conduit", build_elec, selfcheck_elec),
     ("ST13 paint coat 2", build_coat2, selfcheck_coat2),
     ("ST14 doors, windows, aluminium", build_units, selfcheck_units),
+    ("ST16 sanitary: water, soil, waste, tanks, pits", build_sanitary, selfcheck_sanitary),
+    ("ST17 sanitary ware, vanity, kitchen counter", build_fixtures, selfcheck_fixtures),
+    ("contract: the names and specs nuea-ai-draftcad reads (references/model-names.md)", build_contract,
+     selfcheck_contract),   # last: it renames what the stages above built and checked
 )
 def _drop_factory_cube():
     """--factory-startup leaves Blender's default 2 m cube at the origin, inside the house's front corner. Headless runs only,
@@ -43,9 +47,11 @@ def _drop_factory_cube():
 
 _drop_factory_cube()
 t0 = time.time()
+out = os.path.abspath(os.environ.get("E42_OUT") or os.path.join(HERE, "..", "e42_house.blend"))
 for name, build, check in BUILD_STAGES:
+    if build is build_contract:   # the tests rebuild stages by the builders' own names: they run on the model as built
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.splitext(out)[0] + "_build.blend", copy=True)
     build()
     print(f"[{time.time() - t0:5.0f} s] {name}: {check()}")
-out = os.environ.get("E42_OUT") or os.path.join(HERE, "..", "e42_house.blend")
-bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
-print("BUILD DONE", os.path.abspath(out))
+bpy.ops.wm.save_as_mainfile(filepath=out)
+print("BUILD DONE", out)

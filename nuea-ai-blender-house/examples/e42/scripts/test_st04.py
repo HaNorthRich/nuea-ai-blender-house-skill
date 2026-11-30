@@ -29,13 +29,14 @@ def must_fail(what, obj, attr, delta):
 
 
 must_fail("house slab lifted 1 cm", "GS1_House", "z", 0.01)
-must_fail("porch slab slid 5 cm", "GS1_Porch", "x", 0.05)
+must_fail("porch slab slid 5 cm", "S1_Porch", "x", 0.05)
+must_fail("bath slab lifted 1 cm off its ledges", "S1_Bath", "z", 0.01)
 must_fail("beam slid 2 cm into a joint", "GB1_C1-C2", "x", 0.02)
-bpy.data.objects["GS1_House_Curb"].data["element"] = "fill"   # soil compacted over the lowered beams
-try:
-    selfcheck(); raise SystemExit("not caught: no curb")
-except AssertionError as e:
-    print("caught no curb over the lowered beams:", str(e)[:90])
+must_fail("bath ledge dropped 2 cm", "D10_B1S", "z", -0.02)
+must_fail("porch ledge slid 1 cm", "D8_PON", "y", 0.01)
+o_ = bpy.data.objects["D10_B1S_Bars"]; o_.parent = None   # bars moved alone, off their ledge (the root stays)
+must_fail("bath ledge bars 5 cm off", "D10_B1S_Bars", "y", 0.05)
+o_.parent = bpy.data.objects["D10_B1S"]
 build_ground_slab()
 print(selfcheck())
 print("NOT SAVED (test only)")

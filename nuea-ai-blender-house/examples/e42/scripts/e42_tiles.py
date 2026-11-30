@@ -35,7 +35,8 @@ ADH = dict(th="ปูนกาวซีเมนต์ จระเข้ฟ้�
 GROUT = dict(th="ยาแนว จระเข้เงิน 1 กก.", rho=1.6, waste=0.10)       # kg/m² = (L+W)/(LW)·j·t·ρ (mm), 10 % assumed
 WP = dict(th="กันซึมชนิดยืดหยุ่น จระเข้ เฟล็กซ์ ชิลด์ 20 กก. 2 เที่ยว", t=0.0015, kg=1.5, bag=20.0, up=0.30, shower=1.80,
           mesh="ไฟเบอร์เมช จระเข้ 8×8 กว้าง 20 ซม. ม้วน 10 ม. (มุมผนัง–พื้น, มุมผนัง)", roll=10.0)
-SHOWER = (2.10, 3.10)   # bath x range of the shower zone (assumed: between the vanity and the door wall; ask the user)
+SHOWER = (-0.025, 0.875)   # bath x range of the shower's wet zone (27 Nov, A-16: the west end, 0.90 wide, 3 cm down)
+WET_DROP = 0.03
 SCREED = dict(th="ปรับระดับพื้นก่อนปูกระเบื้อง ปูนทราย 1:3")
 SKIRT = dict(h=0.10, t=0.008, stock=2.0, th="บัวพื้น WPC CROBERN 10 × 200 × 0.8 ซม. สีขาว (ติดกาวตะปู)")
 NOSE = dict(w=0.050, h=0.025, t=0.003, stock=6.0, th="จมูกบันไดอะลูมิเนียม ยางกันลื่น 3 แถว 50 × 25 มม. ยาว 6 ม.")
@@ -44,8 +45,8 @@ _d1_clear = tuple(c + sg * WALL["pl"] for c, sg in zip(next(o for o in OPENINGS 
 STEPS = dict(rise=3, base=-0.10, sand=0.05,
              front=dict(edge=("y", GY["A"] - 0.10, -1), span=_d1_clear, treads=(0.0, 0.30, 0.30)),   # (as wide as D1, ST14)
              back=dict(edge=("x", GX["3"] + 0.10, 1), span=(5.60, 6.70), treads=(0.60, 0.30, 0.30)))
-assert STEPS["back"]["span"][0] < next(o for o in OPENINGS if o[0] == "D3_Kitchen")[2] and \
-    next(o for o in OPENINGS if o[0] == "D3_Kitchen")[3] < STEPS["back"]["span"][1], "the back steps narrower than D3"   # (a landing wider than the door)
+assert STEPS["back"]["span"][0] < next(o for o in OPENINGS if o[0] == "D2_Kitchen")[2] and \
+    next(o for o in OPENINGS if o[0] == "D2_Kitchen")[3] < STEPS["back"]["span"][1], "the back steps narrower than the kitchen door"   # (a landing wider than the door)
 
 
 def _put(c, name, boxes, m, **props):
@@ -177,11 +178,11 @@ def _thresholds(rooms):
     for n, l, a, b, _ in _doors():
         ax, k = l["ax"], l["k"]
         lo, hi = k - half, k + half
-        if n.startswith("D4"):
+        if n.endswith("_Bath"):
             lo = bx[2] - _wall_build()
         elif n.startswith("D1"):
             lo = GY["B"] - 0.10       # house slab edge (B2-B3 beam face)
-        elif n.startswith("D3"):
+        elif n.endswith("_Kitchen"):
             hi = GX["3"] + 0.10
         out.append((n, (a, lo, b, hi) if ax == 0 else (lo, a, hi, b)))
     return out
@@ -312,31 +313,40 @@ def build_tiles():
                                    _origin(bath[0][1], bath[0][3], 0.30, FT["bath"]["joint"]))),
         porch=(porch, pcut, FL_PORCH, (_origin(d1[0], d1[2], 0.60, FT["porch"]["joint"]), nose_in)))
     tally = {k: dict(area=0.0, whole=0, cut=0, strips=0) for k in FT}
-    for k, (region, cut, fl, o) in floors.items():
+    for k, (region_all, cut, fl_all, o) in floors.items():
         a, b, t = FT[k]["size"]
         jw, bed = FT[k]["joint"], FT[k]["bed"]
-        cells = _cell_pieces(region, cut, o, a, b, jw)
-        w_, c_ = _count(cells, a, b)
-        boxes = _floor_faces(cells, fl, t)
-        area = sum((p[3] - p[0]) * (p[4] - p[1]) for p in boxes)
-        tally[k].update(area=tally[k]["area"] + area, whole=tally[k]["whole"] + w_, cut=tally[k]["cut"] + c_)
-        _put(c, f"FT_{k}_Tiles", boxes, mats[k], fl=fl, origin=list(o), area=area)
-        gb = [(s[0], s[1], fl - t, s[2], s[3], fl - 0.0005) for s in _joints_plan(region, cut, o, a, b, jw)]
+        # the bath: its dry part and the shower's wet zone WET_DROP lower (27 Nov), one tile grid, one object each
+        parts = [(region_all, fl_all)] if k != "bath" else \
+            [([q for r in region_all for q in _minus(r, [(SHOWER[0] - 1, r[1] - 1, 0, SHOWER[1], r[3] + 1, 0)])], fl_all),
+             ([(max(r[0], SHOWER[0]), r[1], min(r[2], SHOWER[1]), r[3]) for r in region_all], fl_all - WET_DROP)]
+        boxes, gb, beds, sc, area = [], [], [], [], 0.0
+        for region, fl in parts:
+            cells = _cell_pieces(region, cut, o, a, b, jw)
+            w_, c_ = _count(cells, a, b)
+            bx_ = _floor_faces(cells, fl, t)
+            boxes += bx_
+            ar = sum((p[3] - p[0]) * (p[4] - p[1]) for p in bx_)
+            area += ar
+            tally[k].update(area=tally[k]["area"] + ar, whole=tally[k]["whole"] + w_, cut=tally[k]["cut"] + c_)
+            gb += [(s[0], s[1], fl - t, s[2], s[3], fl - 0.0005) for s in _joints_plan(region, cut, o, a, b, jw)]
+            net = [q for r in region for q in _minus(r, cut)]
+            beds += [(q[0], q[1], fl - t - bed, q[2], q[3], fl - t) for q in net]
+            for q in net:   # screed: slab top → under the bed, over this floor's own slab (not over the bath's riser)
+                for zn_, (zr, ztop) in _zones().items():
+                    top = slab_top(zn_)
+                    for r in zr:
+                        i = (max(q[0], r[0]), max(q[1], r[1]), min(q[2], r[2]), min(q[3], r[3]))
+                        lo = top + (WP["t"] if k == "bath" else 0.0)
+                        if i[2] - i[0] > 1e-6 and i[3] - i[1] > 1e-6 and 0 < fl - top < 0.07 and fl - t - bed - lo > 1e-4:
+                            sc.append((i[0], i[1], lo, i[2], i[3], fl - t - bed))
+        _put(c, f"FT_{k}_Tiles", boxes, mats[k], fl=fl_all, origin=list(o), area=area)
         _put(c, f"FT_{k}_Grout", gb, grout_m)
-        net = [q for r in region for q in _minus(r, cut)]
-        _put(c, f"FT_{k}_Bed", [(q[0], q[1], fl - t - bed, q[2], q[3], fl - t) for q in net], adh_m)
-        sc = []
-        for q in net:   # screed: slab top → under the bed, over this floor's own slab (not over the bath's riser)
-            for zr, ztop in _zones().values():
-                top = ztop + SLAB["t"]
-                for r in zr:
-                    i = (max(q[0], r[0]), max(q[1], r[1]), min(q[2], r[2]), min(q[3], r[3]))
-                    if i[2] - i[0] > 1e-6 and i[3] - i[1] > 1e-6 and 0 < fl - top < 0.04:
-                        sc.append((i[0], i[1], top + (WP["t"] if k == "bath" else 0.0), i[2], i[3], fl - t - bed))
+        _put(c, f"FT_{k}_Bed", beds, adh_m)
         res[f"screed_{k}"] = sc
     # --- bath waterproofing (floor + walls) and wall tiles; kitchen splash
     zc = FL_BATH + CEIL["h_bath"]
-    bslab = ZONES["Bath"][1] + SLAB["t"]
+    bslab = slab_top("Bath")
     wp_boxes, wt_boxes, mesh_len = [], [], 0.0
     wp_boxes += [(q[0], q[1], bslab, q[2], q[3], bslab + WP["t"]) for q in _minus(bxr, rooms["Bath"][1])]
     doors = _doors()
@@ -486,7 +496,7 @@ def build_tiles():
         if n_.startswith("D1"):
             st_boxes.append((r[0], r[1] - t, FL_PORCH, r[2], r[1], FL_HOUSE - FT["floor"]["size"][2]))
             strips.append((FL_HOUSE - FL_PORCH, r[2] - r[0]))
-        if n_.startswith("D3"):
+        if n_.endswith("_Kitchen"):
             st_boxes.append((r[2], r[1], FL_PORCH, r[2] + t, r[3], FL_HOUSE - FT["floor"]["size"][2]))
             strips.append((FL_HOUSE - FL_PORCH, r[3] - r[1]))
     _put(c, "FT_porch_Steps", st_boxes, mats["porch"])
@@ -570,16 +580,18 @@ def selfcheck_tiles():
     rooms = _rooms_floor()
     wb = _wall_build()
     lv, bxr = rooms["Living"][0], rooms["Bath"][0]
-    assert abs(FL_HOUSE - (ZONES["House"][1] + SLAB["t"] + 0.03)) < 1e-6 and abs(FL_PORCH - (ZONES["Porch"][1] + SLAB["t"] + 0.03)) < 1e-6, \
+    assert abs(FL_HOUSE - (slab_top("House") + 0.03)) < 1e-6 and abs(FL_PORCH - (slab_top("Porch") + 0.03)) < 1e-6, \
         "finished floors ≠ slab + 3 cm"
-    assert abs(FL_HOUSE - FL_BATH - 0.10) < 1e-6 and abs(FL_HOUSE - FL_PORCH - 0.05) < 1e-6, "floor levels (the user: bath −10 cm)"
+    assert abs(FL_HOUSE - FL_BATH - 0.04) < 1e-6 and abs(FL_HOUSE - FL_PORCH - 0.05) < 1e-6, \
+        "floor levels (27 Nov: bath −4 cm dry, its wet zone −7 cm, on its ledges)"
     out = []
     for k, fl in (("floor", FL_HOUSE), ("bath", FL_BATH), ("porch", FL_PORCH)):
         a, b, t = FT[k]["size"]
         jw = FT[k]["joint"]
         tiles, grout = _boxes_of(f"FT_{k}_Tiles"), _boxes_of(f"FT_{k}_Grout")
         for x in tiles:
-            assert abs(x[5] - fl) < 1e-5 and abs(x[5] - x[2] - t) < 1e-5, f"{k}: a tile off the floor level at {x[0]:.2f}, {x[1]:.2f}"
+            want = fl - (WET_DROP if k == "bath" and SHOWER[0] <= (x[0] + x[3]) / 2 <= SHOWER[1] else 0.0)   # the wet zone
+            assert abs(x[5] - want) < 1e-5 and abs(x[5] - x[2] - t) < 1e-5, f"{k}: a tile off the floor level at {x[0]:.2f}, {x[1]:.2f}"
             assert x[3] - x[0] <= a + 1e-5 and x[4] - x[1] <= b + 1e-5, f"{k}: a piece bigger than a tile"
         for p_, q_ in ((p_, q_) for p_ in tiles for q_ in tiles if p_ < q_):   # no two tiles overlap
             assert min(p_[3], q_[3]) - max(p_[0], q_[0]) < 1e-6 or min(p_[4], q_[4]) - max(p_[1], q_[1]) < 1e-6, f"{k}: tiles overlap"
@@ -613,12 +625,12 @@ def selfcheck_tiles():
         ax = l["ax"]
         mine = [x for x in ft if (a + 1e-3 < (x[0] + x[3]) / 2 < b - 1e-3 if ax == 0 else a + 1e-3 < (x[1] + x[4]) / 2 < b - 1e-3)
                 and abs(((x[1] + x[4]) / 2 if ax == 0 else (x[0] + x[3]) / 2) - l["k"]) < 0.06]
-        if n_.startswith("D4"):
+        if n_.endswith("_Bath"):
             face = min(x[0] for x in _boxes_of("FT_wall_Tiles") if bxr[2] - wb - 1e-3 < x[0] < bxr[2] and a < x[1] < b)
             assert abs(min(x[0] for x in mine) - face) < 1e-5, "bath door: the house tile does not reach over the riser tiles"
         if n_.startswith("D1"):
             assert abs(min(x[1] for x in mine) - (GY["B"] - 0.10)) < 1e-5, "porch door: house tile not to the slab edge"
-        if n_.startswith("D3"):
+        if n_.endswith("_Kitchen"):
             assert abs(max(x[3] for x in mine) - (GX["3"] + 0.10)) < 1e-5, "kitchen door: house tile not to the slab edge"
     # walls: sample the bath faces and the splash every 5 cm — every point under a tile or in a joint
     wt = _boxes_of("FT_wall_Tiles")
@@ -665,7 +677,7 @@ def selfcheck_tiles():
     # waterproofing: the whole bath floor, up the walls 30 cm (1.80 in the shower), behind the tiles
     wp = _boxes_of("FT_Bath_Waterproof")
     fl_wp = sum((x[3] - x[0]) * (x[4] - x[1]) for x in wp if x[5] - x[2] < 0.01)
-    bslab = ZONES["Bath"][1] + SLAB["t"]
+    bslab = slab_top("Bath")
     want = sum((q[2] - q[0]) * (q[3] - q[1]) for q in _minus(bxr, rooms["Bath"][1]))
     assert abs(fl_wp - want) < 1e-4 and all(abs(x[2] - bslab) < 1e-5 for x in wp if x[5] - x[2] < 0.01), "bath floor waterproofing"
     for x in wp:
@@ -698,7 +710,7 @@ def selfcheck_tiles():
             assert hit is None, f"{nm} inside the concrete at {x[0]:.2f}, {x[1]:.2f}, {x[2]:.3f}"
     # screed on its slab, up to under the bed
     for x in _boxes_of("FT_Screed"):
-        assert any(abs(x[2] - (zt + SLAB["t"]) - (WP["t"] if abs(zt + SLAB["t"] - bslab) < 1e-6 else 0)) < 1e-5 for _, zt in _zones().values()), \
+        assert any(abs(x[2] - slab_top(zn_) - (WP["t"] if abs(slab_top(zn_) - bslab) < 1e-6 else 0)) < 1e-5 for zn_ in _zones()), \
             f"screed off the slab at {x[0]:.2f}, {x[1]:.2f}"
     # steps: equal risers ≤ 15 cm, treads ≥ 25 cm, the nosing on every step edge
     g = _step_geom()

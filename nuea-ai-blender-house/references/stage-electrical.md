@@ -15,7 +15,21 @@ Read when modelling lights, switches, sockets, the consumer unit, conduit, wire 
   - RCBO.
   - Wire by load (the user): THW 1.5 lights, 2.5 sockets, 4 heater + AC, 16 main.
 - **Points from a table** placed against the rooms read from the model (faces x0/x1/y0/y1 + along; downlights by fractions).
-  - Move downlights into the gap between the C-line runners. Read the runner lines from `CL_<room>_Runners`.
+  - Move downlights into the gap between the C-line runners. Read the runner lines from `CL_<room>_Runners`. The ceiling sets its runners out round the lamps first (stage-ceiling.md), so a lamp that clears them by the gap (1e-4 tolerance: float32 vertices) stays where the pattern put it.
+- **Lamps by room pattern, the lumen method only checks** (the user, 28 Nov 2026, E42 E-28):
+  - A bedroom: 4 lamps at the four corners (2 × 2 at the quarter points), never a row of 3.
+  - A long hall joining the living room and the kitchen: pairs like the porch's, from the living room to the kitchen (E42: 4 rows × 2). Rows 1–2 on the living-room switch, rows 3–4 on the kitchen switch.
+  - The bath and the porch: a pair.
+  - The living-room and porch switches side by side on one side (E42: one 2-gang plate).
+  - Then `scripts/lighting_check.py` checks every zone (`E = N × lm × UF × MF / A`, zones on the model's room rectangles and ceiling heights). It writes the record into the .blend as text `NUEA_LIGHTING`, which nuea-ai-draftcad draws E-28's table from. Each lamp sits in one zone or is a listed extra.
+  - A zone below its target is reported, never silently fixed: ask the user. E42's kitchen reached 213 of 300 lx with the stronger lamp the user chose (PHILIPS Meson 175 20W, 1,500 lm, Signify datasheet).
+  - A taller lamp (the Meson 175 stands 47 mm) raises the flex's approach over the ceiling: lamp height + flex radius + 1 cm.
+- **Power and communication points the user asked for on E-29 (28 Nov 2026, E42):**
+  - A TV outlet in the living room on the TV wall beside its socket (kind `tv`, contract `EL_TV`). Its coax conduit is not routed yet: say so and ask where the antenna or ISP lead comes in.
+  - A hood point over the hob at +2.10 (kind `hood`, contract `EL_Hood`) on the counter's circuit. A wall that has no straight run for the loop takes it on the side wall over the counter's end; ask the user.
+  - The air conditioner's point gets its own contract object `EL_AC` (the blank plate on its 2×4), so the power plan shows it.
+  - A water pump outside gets a weatherproof socket on the house's outer wall, on a TOP 4×4 surface box, its own 16 A circuit, hand-routed like the service main: out of the CU's back through the wall, up the outer face over the door heads, along under the soffit, down into its box (`_pump_run`). Its height is from the ground.
+  - Before moving a socket, check its loop has straight wall each side: E42's fridge socket could not move off the counter's socket (window W3 one side, the corner column the other), so the drawing sets the two symbols side by side.
   - Wall devices on the finished face (on the tile face in the bath and the splash).
 - **Conduit = the user's rules, read back from the model** (E42 `e42_conduit.py` router + `e42_conduit_check.py` +
   `e42_conduit_main.py`; spec `ST12_conduit_spec.md`, 30–31 ต.ค.). Lane rows, walk-order chains, CROSS points and
@@ -43,6 +57,9 @@ Read when modelling lights, switches, sockets, the consumer unit, conduit, wire 
     3. Conduits that only pass a room ride the steel wall-plate band straight from the CU (`home_plate`).
     4. Pull boxes: a shared 4×4 on the plaster band (the run passes through each level). A run up on the plate never comes down to one: it gets its own 2×4 on the plate, booked full-height for that conduit only.
     - Keep downlight boxes off the CU's home-run zone and only on wall-parallel stretches. Pin a box to a face (`dl_face`) where the nearest wall is the wrong one.
+    - A downlight box only where its flex, in plan from the box to the fitting, keeps its radius + 3 cm off every ceiling hanger and clears every other downlight's body. Keep the room's lamp boxes a box + 10 cm apart: two lamps in line can project onto one wall spot. (E42's 21 lamps, 28 Nov: hangers and other lamps stood in straight flex paths.)
+    - A box beside a switch whose junction box lies between it and its lamp puts the flex in front of that lid: pin it to another face.
+    - A climb onto or off the plate needs its straight up to the very end of its lead. The check sampled every 5 cm and missed a corner bend that started 4 mm past the last sample.
     - A light outside a wall (porch, eave): its box on the inside face, the flex straight through the brick (one hole).
     - Ask the user before moving a switch: the porch got its own switch indoors at the SW corner, and the main went over and down the outside wall.
   - **Router debugging:**

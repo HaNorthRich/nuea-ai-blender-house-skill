@@ -23,13 +23,13 @@ XS = {("Living", "Bed1", 1): ("E2", "offset", (-1, 0)),   # (from, to, way round
 # conduit where a wall band is too full (spec 30 ต.ค.: bedroom 1 holds two conduits, not three; the bath entry, with
 # the heater box just inside it, one; bedroom 2, one; fill ≤ 40 %, see CD["fill"]). The first circuit sets the conduit size.
 ROUTES = [
-    ("A1+S1+L1-Bed1", "A1+S1+L1", 1, [("Living", []), ("Bed1", ["SO_Bed1_1", "SO_Bed1_2", "AC_Bed1", "SW_Bed1", "DL_Bed1_1", "DL_Bed1_2"])]),
-    ("L1+H1-Bath", "L1+H1", 1, [("Living", ["SW_Bath"]), ("Bath", ["DL_Bath", "HT_Bath"])]),
-    ("S2+S3+L2-ccw", "S2+S3+L2", 1, [("Living", ["SO_Fridge", "SO_Living_2", "SO_Kitchen_1", "SO_Kitchen_2", "SW_Kitchen",
-                                                  "DL_Kitchen_1", "DL_Kitchen_2", "DL_Back"])]),   # (DL_Back: its flex through the east wall)
+    ("A1+S1+L1-Bed1", "A1+S1+L1", 1, [("Living", []), ("Bed1", ["SO_Bed1_1", "SO_Bed1_2", "AC_Bed1", "SW_Bed1"] + ['DL_Bed1_1', 'DL_Bed1_2', 'DL_Bed1_3', 'DL_Bed1_4'])]),
+    ("L1+H1-Bath", "L1+H1", 1, [("Living", ["SW_Bath"]), ("Bath", ['DL_Bath_1', 'DL_Bath_2', 'HT_Bath'])]),
+    ("S2+S3+L2-ccw", "S2+S3+L2", 1, [("Living", ["SO_Fridge", "HD_Kitchen", "SO_Living_2", "SO_Kitchen_1", "SO_Kitchen_2", "SW_Kitchen",
+                                                  'DL_Kitchen_1', 'DL_Kitchen_2', 'DL_Kitchen_3', 'DL_Kitchen_4', "DL_Back", "DL_Living_1", "DL_Living_3"])]),   # (the hall's west living lamps: boxes on the west wall)   # (DL_Back: its flex through the east wall)
     ("L1+S1+L2-Bed2", "L1+S1+L2", -1, [("Living", ["DL_Porch_2", "DL_Porch_1", "SW_Porch"]),   # (porch lights: boxes on the
-                                       ("Bed2", ["SW_Bed2", "DL_Bed2_1", "DL_Bed2_2", "SO_Bed2_1", "SO_Bed2_2"])]),   # south wall, flex through it)
-    ("S2+L2-cw", "S2+L2", -1, [("Living", ["SO_Living_1", "SW_Living", "DL_Living_1", "DL_Living_2"])]),
+                                       ("Bed2", ["SW_Bed2"] + ['DL_Bed2_1', 'DL_Bed2_2', 'DL_Bed2_3', 'DL_Bed2_4'] + ["SO_Bed2_1", "SO_Bed2_2"])]),   # south wall, flex through it)
+    ("S2+L2-cw", "S2+L2", -1, [("Living", ["SO_Living_1", "DL_Living_2", "DL_Living_4"])]),   # (the east living lamps)
 ]
 XO = {("Living", "Bed1")}   # crossings taken over the top of the wall plate when the run is up on the plate band
 KO = 0.028   # a 4×4's two knockouts per end, either side of its centre: a tee's child leaves 2·KO above its parent
@@ -198,6 +198,8 @@ def _routes_hubs(pts, rounds):
             assert not idle, f"pull boxes no conduit goes through: {idle}"
             _check_clear([(cid, to, P, EL["conduit"][sz] / 2) for sz, rs in R["runs"].items() for cid, to, P in rs])   # (e42_conduit_check.py)
             R["meter"] = _main_run(R, pts)   # e42_conduit_main.py: the service, overhead (spec 31 ต.ค.)
+            if "WP_Pump" in pts:
+                _pump_run(R, pts)            # e42_conduit_main.py: the pump's socket outside (the user 28 Nov)
             return R
         CD["hubs"] += need
     raise AssertionError(f"pull boxes still wanted after {rounds} rounds: {need}")

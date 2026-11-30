@@ -77,8 +77,7 @@ def _route_once(pts):
 
     def both_straight(room, s, length, sg):   # the plaster line and the plate line both straight over s → s + sg·length
         line, pln = lines[room], PL[room][0]    # (a climb in front of a box lid: the bands' front / box check, by height)
-        for k in range(int(length / 0.05) + 1):
-            q = s + sg * 0.05 * k
+        for q in [s + sg * 0.05 * k for k in range(int(length / 0.05) + 1)] + [s + sg * length]:   # (and its end: a bend just past the last 5 cm step)
             if not _straight_at(line, q, 0.03) or not _straight_at(pln, pln.s_of(line.at(q)), 0.03):
                 return False
         return True
@@ -108,21 +107,56 @@ def _route_once(pts):
         return out_
 
 
+    dl_taken = {}   # pid -> its box's s (the user 28 Nov, E42's 21 lamps: two lamps in line with one wall spot got one box)
+    HANG = [(sum(v.x for v in vs) / len(vs), sum(v.y for v in vs) / len(vs)) for o in bpy.data.objects
+            if o.name.startswith("CL_") and o.name.endswith("_Hangers") for vs, _ in _islands(o)]   # (ST08's rods, plan)
+    assert HANG, "conduit routed before the ceiling frame (ST08): no hangers to keep the flexes off"
+    def seg_d(p, a, b):   # plan distance from p to the segment a → b
+        ax, ay, bx, by = a[0], a[1], b[0], b[1]
+        L2 = (bx - ax) ** 2 + (by - ay) ** 2
+        t = 0.0 if L2 < 1e-12 else max(0.0, min(1.0, ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2))
+        return math.hypot(p[0] - ax - t * (bx - ax), p[1] - ay - t * (by - ay))
+
+    def dl_rules(room, pid, after):   # [(name, s -> ok)]: where a downlight's box may go — the search and its diagnosis
+        line, d_ = lines[room], pts[pid]["p"]
+        others = [s_ for p_, s_ in dl_taken.items() if pts[p_]["room"] == room and p_ != pid]
+        fi = CD["dl_face"].get(pid)
+        gap = lambda s, f: min((s - f) % line.L, (f - s) % line.L)   # noqa: E731
+        flex = lambda s: (line.at(s), (d_.x, d_.y))   # noqa: E731 (its flex in plan: box → fitting)
+        return [
+            ("device", lambda s: all(gap(s, f) > (0.30 if room in CD["jb_off"] else JB + ib[0] / 2 + 0.02) for f in fixed[room])),
+            ("straight", lambda s: _straight_at(line, s, ib[0] / 2 + 0.01)),
+            ("corner", lambda s: min(abs(line.at(s - 0.06)[k] - line.at(s + 0.06)[k]) for k in (0, 1)) < 1e-6),   # wall-parallel
+            ("CU", lambda s: room != "Living" or gap(s, s_cu) > HOME + 0.25 + ib[0] / 2),
+            ("face", lambda s: fi is None or abs(line.at(s)[fi % 2] - (V[room][0][fi] + (CD["dc"] if fi < 2 else -CD["dc"]))) < 0.01),
+            ("after", lambda s: after is None or line.span(after[0], s, after[1]) >= after[2]),
+            ("flex", lambda s: math.dist(line.at(s), (d_.x, d_.y)) + 0.25 <= EL["flex"]["max"]),   # the flex still reaches
+            ("hanger", lambda s: all(seg_d(h, *flex(s)) >= EL["flex"]["od"] / 2 + 0.03 for h in HANG)),   # (+ its spring)
+            ("lamp-body", lambda s: all(seg_d((q["p"].x, q["p"].y), *flex(s)) >= EL["dl"]["d"] / 2 + EL["flex"]["od"] / 2 + 0.02
+                                        for p_, q in pts.items() if q["kind"] == "dl" and p_ != pid)),
+            ("lamp-box", lambda s: all(gap(s, o) > ib[0] + 0.10 for o in others)),
+        ]
+
     def dl_s(room, pid, after=None):   # a downlight's box: the wall nearest the fitting, 0.3 m clear of every switch / socket
-        line = lines[room]                # box (after = (s, sg, d): at least d on from s)
+        line = lines[room]                # box (after = (s, sg, d): at least d on from s); clear of the room's other lamp boxes
+        rules = dl_rules(room, pid, after)
+        if pid in dl_taken and dict(rules)["after"](dl_taken[pid]):   # (its box already placed: kept while this call's `after` holds)
+            return dl_taken[pid]
+        dl_taken.pop(pid, None)
         s0 = line.s_of((pts[pid]["p"].x, pts[pid]["p"].y))
-        d_ = pts[pid]["p"]
-        for k in range(0, 300):
+        for k in range(0, int(line.L / 0.02) + 2):   # round the whole loop (a box held to a far face: 3 m did not reach it)
             for s in ((s0 + k * 0.01, s0 - k * 0.01) if k else (s0,)):
-                if all(min((s - f) % line.L, (f - s) % line.L) > (0.30 if room in CD["jb_off"] else JB + ib[0] / 2 + 0.02) for f in fixed[room]) and _straight_at(line, s, ib[0] / 2 + 0.01) \
-                        and (room != "Living" or min((s - s_cu) % line.L, (s_cu - s) % line.L) > HOME + 0.25 + ib[0] / 2) \
-                        and min(abs(line.at(s - 0.06)[k] - line.at(s + 0.06)[k]) for k in (0, 1)) < 1e-6 \
-                        and (pid not in CD["dl_face"] or abs(line.at(s)[CD["dl_face"][pid] % 2] - (V[room][0][CD["dl_face"][pid]]
-                                                             + (CD["dc"] if CD["dl_face"][pid] < 2 else -CD["dc"]))) < 0.01) \
-                        and (after is None or line.span(after[0], s, after[1]) >= after[2]) \
-                        and math.dist(line.at(s), (d_.x, d_.y)) + 0.25 <= EL["flex"]["max"]:   # the flex still reaches
+                if all(ok(s) for _n, ok in rules):
+                    dl_taken[pid] = s
                     return s
-        raise AssertionError(f"{room}: no place for {pid}'s box")
+        d_ = pts[pid]["p"]   # (diagnosis) the rules that block the spots nearest the fitting, every 10 cm either side
+        cand = [s0 + d * 0.10 for d in range(-8, 9)]
+        if pid in CD["dl_face"]:   # the face it is held to: its spots in flex reach
+            fi = CD["dl_face"][pid]
+            cand = [k * 0.10 for k in range(int(line.L / 0.10)) if abs(line.at(k * 0.10)[fi % 2] - (V[room][0][fi] + (CD["dc"] if fi < 2 else -CD["dc"]))) < 0.01
+                    and math.dist(line.at(k * 0.10), (d_.x, d_.y)) + 0.25 <= EL["flex"]["max"] + 0.3]
+        why = [f"{tuple(round(v, 2) for v in line.at(s))}:{'+'.join(n for n, ok in rules if not ok(s)) or 'ok'}" for s in cand]
+        raise AssertionError(f"{room}: no place for {pid}'s box -- " + " ".join(why))
 
     def box_s(line, s0, half, slide):   # nearest place to s0 where a box lies flat on a straight
         for k in range(0, int(slide / 0.005) + 1):
@@ -314,12 +348,15 @@ def _route_once(pts):
         ly, (plnY, plvY) = lines[Y], PL[Y]
         errs2 = []
         for back2, sh2, dlx in [(0.15 * k, 0.4 * m, 0.75 * q) for q in range(3) for m in range(6) for k in range(2)]:
+            dlt = dict(dl_taken)
             try:
                 cn, cb = visit(C, Y, ly.s_of((pYs.x, pYs.y)), sgy, rest[1:], devs, back2, (0.0, sh2), 1, None, 0.0, node["slot"], True, dlx,
                                jb=Y not in CD["jb_off"])
                 cn["z"] = take_joint(cb, owner)
                 break
             except AssertionError as e:
+                dl_taken.clear()
+                dl_taken.update(dlt)
                 errs2.append(e)
         else:
             raise AssertionError(f"{C['id']} in {Y} (over the plate): " + " || ".join(dict.fromkeys(str(e)[:220] for e in errs2)))
@@ -339,6 +376,7 @@ def _route_once(pts):
             for back, shift, js, sl_ in [(0.15 * k, (0.8 * mu, 0.8 * md), 0.4 * q, slot) for slot in range(4) for q in range(4 if z_in is not None else 1)
                                          for mu in range(3) for md in range(3) for k in range(2)]:
                 snap = {id(l_): (l_, len(l_.used)) for l_ in list(lev.values()) + [pv for _, pv in PL.values()]}
+                dlt = dict(dl_taken)   # (a failed try's lamp boxes are not kept: they would block the next try's)
                 try:
                     node, bands = visit(C, room, s_in, sg, rest, devs, back, shift, tdir, z_in, js, sl_, jb=jb)
                     cnode = None
@@ -363,6 +401,8 @@ def _route_once(pts):
                 except AssertionError as e:
                     for l_, n_ in snap.values():   # undo what this attempt booked
                         del l_.used[n_:]
+                    dl_taken.clear()
+                    dl_taken.update(dlt)
                     errs.append(e)
             else:
                 continue
@@ -529,7 +569,7 @@ def _route_once(pts):
         if pt["kind"] == "dl":   # flex: down out of the box bottom, out into the void, over to the fitting
             d = pt["p"]
             if room_of(pid) == room:
-                zu = zc_room[room] + 0.05
+                zu = zc_room[room] + max(0.05, EL["dl"]["h"] + EL["flex"]["od"] / 2 + 0.01)   # (over the lamp body: the Meson 175 stands 47 mm)
                 fx = _fillet([bot, bot - Vector((0, 0, 0.025)), bot - Vector((0, 0, 0.025)) + nin * 0.10,
                               Vector((d.x, d.y, zu)), Vector((d.x, d.y, d.z + EL["dl"]["h"]))])
             else:   # a light the other side of this wall (the eave): the flex straight through it (a hole in the brick)

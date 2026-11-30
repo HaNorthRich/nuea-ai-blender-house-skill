@@ -15,10 +15,14 @@ import bmesh
 from mathutils import Vector
 
 C_CEIL = "E42 ST08 Ceiling"
-FL, FL_BATH = 0.45, ZONES["Bath"][1] + SLAB["t"] + 0.03   # finished floors (bath 10 cm down)
+# finished floors: the bath's dry floor 4 cm under the house's on its S1 + a 3 cm screed, its shower's wet zone 3 cm
+# lower again (+0.38, the old bath floor): 27 Nov (A-16), the S1 and the beams round it unchanged
+FL, FL_BATH = 0.45, slab_top("Bath") + 0.06
 # hangers ≤ 1.00 m apart along a main and ≤ 0.75 m from its ends (assumed: the manual gives none; the cross runners
 # rest on the wall angle at the walls)
-CEIL = dict(h=2.80, h_bath=2.60, board=(1.20, 2.40, 0.009), main=0.80, cross=0.40, hang=1.00, hang_end=0.75,
+# the bath ceiling stays at +2.98 (the supply header and the eave soffit over it): 2.57 over the dry floor +0.41,
+# 2.60 over the shower's wet zone (27 Nov)
+CEIL = dict(h=2.80, h_bath=2.57, board=(1.20, 2.40, 0.009), main=0.80, cross=0.40, hang=1.00, hang_end=0.75,
             soffit=(0.60, 1.20, 0.004), gap=0.005, above_fascia=0.025, screw=0.20, screw_edge=0.012, screw_end=0.05,
             # CS C-Line (spec 29 ต.ค.: 0.625 kg / 4 m; the TIS one is 1.125 kg): lipped C 36 × 11, 3 mm lips, 0.31 mm
             # (0.156 kg/m); wall angle 20 × 20 × 0.4; hanger rod Ø 4 mm
@@ -38,7 +42,7 @@ SPEC = dict(gyp="แผ่นยิปซัมบอร์ด 9 มม. ขอ�
 HATCH_ROOM = "Living"
 # seeds off the column lines: at (4.5, 4.5) the living room's +x scan stopped on column D3, 14 cm short of the wall
 ROOMS = dict(Bed2=((1.5, 1.5), "gyp"), Bath=((1.5, 3.75), "mr"), Bed1=((1.5, 6.0), "gyp"), Living=((4.5, 4.0), "gyp"))
-HATCH_AT = (4.50, 4.50)   # the user: the hatch stays where it is
+HATCH_AT = (4.50, 4.50)   # the user: one service hatch, at the middle of the living room (E-28's lamp rows, 28 Nov, leave it clear: rows 2-3 at y 3.74 / 5.26, columns x 3.84 / 5.30)
 
 
 def _room_rect(seed, z):
@@ -271,6 +275,56 @@ def _by_wall(x, rect, sides):
     return (3 in sides and x - rect[0] <= 0.30) or (1 in sides and rect[2] - x <= 0.30)
 
 
+def _lamps_in(tag, rect):
+    """The downlights under this ceiling (e42_elec POINTS: fractions of the room's rect), so its runners keep clear of
+    them (the user 28 Nov, E-28: the frame is set out round the lamps, never a lamp pushed off its place)."""
+    x0, y0, x1, y1 = rect
+    return [(x0 + a[0] * (x1 - x0), y0 + a[1] * (y1 - y0)) for _p, k, room, _f, a, _g in POINTS if k == "dl" and room == tag]
+
+
+def _clear_lines(a, b, step, ts, half, what, tag, keep=(), keep_half=0.0):
+    """Runner lines from a to b (both kept: the room edge / a board joint), ≤ step apart, each ≥ half from every lamp
+    in ts (and ≥ keep_half from every line in keep: a pipe the hangers must miss): the next line as far on as step
+    allows, stepped back to before a lamp it would cross (a builder's set-out round the lamps; even spacing could not
+    clear three lamps in one 2.40 board row)."""
+    obs = [(t, half) for t in ts] + [(k, keep_half) for k in keep]
+    clear = lambda x: all(abs(x - t) >= h - 1e-9 for t, h in obs)
+    for e in (a, b):
+        if not clear(e):
+            raise AssertionError(f"{tag}: a {what} that must stay at {e:.3f} (edge / board joint) runs over a lamp "
+                                 f"{sorted(ts)} / a pipe {sorted(keep)}")
+    n = max(1, math.ceil((b - a) / step - 1e-9))   # first: the even set-out, a line on a lamp moved off it the least
+    lines = [a + (b - a) * i / n for i in range(n + 1)]
+    for i in range(1, n):
+        if not clear(lines[i]):
+            opts = sorted((x for t, h in obs for x in (t - h, t + h)), key=lambda x: abs(x - lines[i]))
+            lines[i] = next((x for x in opts if clear(x)
+                             and lines[i - 1] + 0.02 < x < lines[i + 1] - 0.02
+                             and x - lines[i - 1] <= step + 1e-9 and lines[i + 1] - x <= step + 1e-9), None)
+            if lines[i] is None:
+                break
+    else:
+        return lines
+    lines = [a]                                       # else the greedy set-out
+    while b - lines[-1] > 1e-9:
+        cand = min(lines[-1] + step, b)
+        for _ in range(len(obs) + 1):
+            hit = [t - h for t, h in obs if abs(cand - t) < h]
+            if not hit:
+                break
+            cand = min(hit)
+        if 0 < b - cand <= 0.02:   # a sliver before the kept edge: split the last stretch in two instead
+            mid = (lines[-1] + b) / 2
+            if clear(mid) and mid - lines[-1] <= step + 1e-9:
+                lines += [mid, b]
+                break
+        if cand <= lines[-1] + 0.02:
+            raise AssertionError(f"{tag}: no {what} set-out from {a:.3f} to {b:.3f} clear of the lamps at {sorted(ts)}"
+                                 f" / the pipes at {sorted(keep)}")
+        lines.append(cand)
+    return lines
+
+
 def _grid(c, tag, rect, cut, zc, board, gap, bmat, btype, bspec, mats, sides=(0, 1, 2, 3), hatch=None):
     """One ceiling: boards bw (x) × bl (y) laid from the rect's x0/y0 corner with `gap` joints, cut round the
     columns; cross runners along x on the boards — one under every row joint, the rest evenly ≤ CEIL["cross"];
@@ -303,13 +357,25 @@ def _grid(c, tag, rect, cut, zc, board, gap, bmat, btype, bspec, mats, sides=(0,
     # cross runners: at the room edges, under each row joint, evenly between
     stops = [y0 + w / 2] + [(a[1] + b[0]) / 2 for a, b in zip(rows, rows[1:])] + [y1 - w / 2]
     ycs = []
+    lamps = _lamps_in(tag, rect)
+    half = EL["dl"]["d"] / 2 + w / 2 + 0.005            # a lamp clear of a runner (as e42_elec places it)
     for a, b in zip(stops, stops[1:]):
-        n = max(1, math.ceil((b - a) / CEIL["cross"] - 1e-9))
-        ycs += [a + (b - a) * i / n for i in range(n)]
+        ts = [ly for _lx, ly in lamps if a - half < ly < b + half]
+        if ts:
+            ycs += _clear_lines(a, b, CEIL["cross"], ts, half, "cross runner", tag)[:-1]
+        else:
+            n = max(1, math.ceil((b - a) / CEIL["cross"] - 1e-9))
+            ycs += [a + (b - a) * i / n for i in range(n)]
     ycs.append(stops[-1])
     joint_y = set(stops[1:-1])
     nxm = max(1, math.ceil((x1 - x0 - 0.30) / CEIL["main"] - 1e-9))
     xms = [x0 + 0.15 + k * (x1 - x0 - 0.30) / nxm for k in range(nxm + 1)]
+    if lamps:
+        # (the bath: the supply drops run along y over this ceiling, SN_HEAD_Y → each stub's wall, at the mains' x: a hanger
+        # on a main there stands in the pipe; pipe radius + the spring's half + 1 cm)
+        keep = [x for x, _w, _h in SN_STUBS.values()] if tag == "Bath" else []
+        xms = _clear_lines(x0 + 0.15, x1 - 0.15, CEIL["main"], [lx for lx, _ly in lamps], half, "main", tag,
+                           keep, SN_OD["1/2"] / 2 + 0.008 + 0.01)
     zr = zc + bt
     blk_x = lambda yy: [(b[0], b[3]) for b in cut if b[1] - w < yy < b[4] + w]
     blk_y = lambda xx: [(b[1], b[4]) for b in cut if b[0] - w < xx < b[3] + w]
@@ -349,7 +415,7 @@ def _grid(c, tag, rect, cut, zc, board, gap, bmat, btype, bspec, mats, sides=(0,
     _obj(c, f"CL_{tag}_Springs", sp, galv, element="piece", type="CF6", th=SPEC["spring"], count=n_h)
     _obj(c, f"CL_{tag}_RodTops", tp, galv, element="piece", type="CF7", th=SPEC["top"], count=n_h)
     bm, n_c = bmesh.new(), 0   # a C-line clip at every crossing of a main over a cross runner
-    covers = lambda segs, v: any(a < v < b for a, b in segs)
+    covers = lambda segs, v: any(a - w / 2 < v < b + w / 2 for a, b in segs)   # (a runner ending under the other: touching, clipped)
     for xx in xms:
         main_segs = _runs(y0, y1, blk_y(xx), 1)
         for yy in ycs:
@@ -580,7 +646,8 @@ def _floor_z(p):
             break
         q = loc - Vector((0, 0, 1e-5))
     assert ok and ob.name in bpy.data.collections[C_SLAB].objects, f"no slab under {p} ({ob.name if ok else None})"
-    return loc.z + 0.03
+    # the bath's S1 is 3 cm lower (27 Nov): its dry floor FL_BATH stands on a 3 cm screed + the tiles
+    return FL_BATH if abs(loc.z - slab_top("Bath")) < 1e-4 else loc.z + 0.03
 
 
 def _check_grid(tag, rect, zc, board, steel, gap, sides=(0, 1, 2, 3)):
@@ -673,6 +740,9 @@ def selfcheck_ceilings():
                 ov = max(0.0, min(max(v.x for v in vs), hx1) - max(min(v.x for v in vs), hx0)) * \
                     max(0.0, min(max(v.y for v in vs), hy1) - max(min(v.y for v in vs), hy0))
                 assert ov < 1e-6, "a board over the hatch"
+            r_ = EL["dl"]["d"] / 2   # (28 Nov, E-28: the hatch sits between the lamps — none under its opening or frame)
+            for lx, ly in _lamps_in(room, rect):
+                assert not (hx0 - r_ < lx < hx1 + r_ and hy0 - r_ < ly < hy1 + r_), f"{room}: a lamp at {lx:.2f}, {ly:.2f} under the service hatch"
             net -= (hx1 - hx0) * (hy1 - hy0)
         assert abs(got - net) < 0.005 and abs(o.data["area"] - got) < 0.005, f"{room}: boards {got:.3f} m², room net {net:.3f}"
         out.append(f"{room} {got:.2f} m²")

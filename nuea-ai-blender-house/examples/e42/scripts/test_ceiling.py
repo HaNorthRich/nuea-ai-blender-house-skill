@@ -11,11 +11,19 @@ def expect(name, fn):
     build_ceilings()
 def param(d, k, v):
     def f():
-        old = d[k]; d[k] = v; build_ceilings(); d[k] = old   # build wrong, judge against the spec
+        old = d[k]; d[k] = v
+        try:
+            build_ceilings()   # build wrong, judge against the spec
+        finally:
+            d[k] = old   # (a builder that refuses the value raises: put the spec back anyway)
     return f
 def rooms(room, kind):
     def f():
-        old = ROOMS[room]; ROOMS[room] = (old[0], kind); build_ceilings(); ROOMS[room] = old
+        old = ROOMS[room]; ROOMS[room] = (old[0], kind)
+        try:
+            build_ceilings()
+        finally:
+            ROOMS[room] = old
     return f
 def move(n, dz):
     def f():
@@ -28,6 +36,7 @@ expect("main @ 1.20", param(CEIL, "main", 1.20))
 expect("soffit at fascia bottom", param(CEIL, "above_fascia", 0.0))
 expect("bath ordinary gypsum", rooms("Bath", "gyp"))
 expect("hangers dropped 5 mm", move("CL_Living_Hangers", -0.005))
+expect("service hatch over living lamp 4", param(globals(), "HATCH_AT", (5.30, 3.74)))
 expect("boards 1.20 x 4.80", param(CEIL, "board", (1.20, 4.80, 0.009)))
 expect("porch hangers dropped 5 mm", move("CL_Porch_Hangers", -0.005))
 expect("soffit boards 1 cm short", move("CL_Soffit_Boards", 0.0) if False else (lambda: (bpy.data.objects["CL_Soffit_Boards"].location.__setitem__(0, 0.01), bpy.context.view_layer.update())))

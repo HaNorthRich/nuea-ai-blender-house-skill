@@ -36,9 +36,22 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
 - **Design drain levels from the outlet upstream.** Fix the public outlet's level, then manhole floors at their outlet's invert, then each run's z from where it joins (`_sn_graded(plan, z_end, slope)`).
   - A long kitchen line (SS-02: 20.8 m at 1:100) sets how deep the grease trap must sit. Grade it before you choose tank levels.
   - Slopes: 4" and 8" at 1:200 (SN-31); 2" at 1:100 (assumed).
+- **Keep a buried supply main close to the house.** About 0.6 m off the wall face, not out in the yard: on E42 a trunk 2.6 m behind the house lay under the water plan's top dimension rows, and the user had the pipe moved, not the dimensions (28 Nov 2026). It is shorter pipe too. Then the water tank and the pump stand on that line (the user, same day): the tank's pad
+  about 15 cm off the wall, the bypass round the tank's far side with its valves low by the pump.
+- **Use the drawing set's standard products (the user, 28 Nov).** nuea-ai-draftcad's detail sheets SN-33 / SN-34 are fixed forms:
+  model the grease trap DOS GT-05 (buried, in north / out south), the septic tank PP EC-07 (in north, out south straight into MH1
+  on its axis, a 2" VTR east of the axis up over the eave), manholes 0.40 inside on a 0.80 base (floor 2 cm under the outlet),
+  and the line out MH1 → MH2 → public in 8" asbestos-cement at 1:200. E42 shows the layout.
+- **The grease trap too (the user, 28 Nov, SN-32).** Keep it and its outlet line close behind the kitchen (E42: 1.3 m off the
+  wall, between the water trunk and the drawing's dimension rows), not out in the yard where the line lies under them.
+- **Taps and valves (the user, 28 Nov).** An outside garden tap is fed from the house trunk after the pump, not off the mains ahead of
+  the tank. No valve or meter sits on another one or on a tee in plan (`[sn-valve]`: valve to valve ≥ 0.13 m, valve to tee
+  ≥ 0.10 m): put each valve on its own straight between joints, e.g. the tank's inlet valve on the level leg into the tank,
+  not on the riser rising from the bypass's tee.
 - **A tee is a vertex of the run it joins.** Split the main at every branch point, or the read-back sees a pipe end on another pipe's middle.
 - **Bath supply over the ceiling, drops in the wall.**
   - Run a header in the void above the bath ceilings, over the ceiling insulation, which reaches 3.306 on SS-02.
+  - Keep the header and its drops off the downlights and their flexes: at the ceiling they share one height. On E42 (28 Nov) the riser stays north of window W4, and the pipe runs south under the eave to the line mirrored about W4 (y 3.207) before it goes in. On the window's north side, the header and the shower's branch crossed bath lamp 1 and its flex.
   - From each fixture x, a short jog into a chase in the shared wall, down to the fixture height, then a stub out through the tile, 2 cm proud of it.
   - Wall plaster is 17.5 mm and a 1/2" pipe is 18 mm. Centre the chase in the plaster: the pipe then just touches the brick (and its concrete bands) and the ceiling's edge.
   - A 0.5 mm-short tube in the check treats that contact as contact, not a clash.
@@ -70,6 +83,10 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
   - 2, straight, two sizes: a reducer. 2, straight, one size: refused.
   - A node with two sizes is keyed by both, e.g. `CW_34x12_elbow`, "ข้อโค้ง 90° ลด 3/4 × 1/2".
 - Devices are boxes centred on their pipe point, with names and counts in mesh props.
+- The 1/2" cold-water mesh carries `terminals` (a JSON string): `[code, x, y, z]` for every pipe end that feeds a fixture, at
+  the end's centre. Codes: `LAV` basin · `WC` · `SRH` spray hose · `SH` shower · `SV` the bath's floor tap · `SINK` kitchen sink ·
+  `HB` outside tap. The drawing skill sizes the water pipes from them (it never guesses a fixture from a position), and the check
+  proves each fixture end is named once, with the fixture it really feeds.
 
 ## Check (read back, never trust the tables)
 
@@ -101,6 +118,13 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
 ## Sanitary ware and counters (ST17)
 
 - Plain boxes are enough: the BOQ counts sets. Place bath pieces by (x along the wall, out from the tile face, height over the floor).
+- **Bathroom layout (the user, 27 Nov 69):** from the door you meet the basin first, then the WC, then the shower at the far
+  end. The shower's wet zone is the end strip of the floor 2–3 cm under the dry part (E42: 3 cm, 0.90 m wide, the drain
+  0.10–0.20 off a wall and clear of the slab's ledges). Fixture centres on round 5 cm spacings from the grid line (a column
+  on that wall) or the plaster face (a bare wall), as the drawings dimension them; the basin set clear of the door's swing.
+  The shower's valve and head take their heights from the wet floor. If the floor build-up over the beams cannot take the
+  drop, raise the dry floor rather than notch the beams (E42: dry +0.41 on a 3 cm screed, wet +0.38, the bath ceiling kept
+  under the services: 2.57 over the dry floor).
 - **Check each piece against what it serves:**
   - the WC outlet on its soil riser;
   - the basin on its counter, with exactly one waste riser under it;
