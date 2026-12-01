@@ -7,6 +7,9 @@ drawn; a name missing here stops an export. The same copy ships with both skills
 
     Blender -b -Y <model>.blend -t 1 --factory-startup --python-exit-code 1 --python scripts/model_names.py
 
+While the model is still being built, add ` -- --built` to check only the stages that exist (run it at every stage's
+close; the command above, without it, after the last stage).
+
 Build code writes these names; it never renames a piece the drawings already use. A house that needs a piece this page
 lacks (a second storey, a C2 column) adds a row here and the tool that reads it in the same change.
 

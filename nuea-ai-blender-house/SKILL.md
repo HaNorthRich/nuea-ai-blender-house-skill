@@ -365,8 +365,10 @@ of the stage that owns them. `STnn_<name>_spec.md` beside the `.blend` keeps the
 
 **Hand-over to drawings.** The companion skill `nuea-ai-draftcad` finds collections and pieces by name. A construction
 model meant for a drawing set uses the stage words and piece names of `references/model-names.md`, and
-`scripts/model_names.py` (headless, read only) passes before the model is handed over. The E42 example was built before
-that page and does not pass it: rename its pieces when adapting it.
+`scripts/model_names.py` (headless, read only) passes before the model is handed over: the full check, without
+`--built`, after the last stage. The E42 example's stage modules were written before that page and name some
+collections and pieces their own way; its last step (`e42_contract.py`) gives the model the page's names. A new house
+writes the page's names from its first stage.
 
 **Cost control without losing detail** (SS-02 measured 3,139 turns and 1.7 B cache-read tokens in one session): one stage per
 session with its spec as the handoff · drawings read once into `FACTS.md` · real product sizes before any route · `probe.py`
@@ -392,7 +394,13 @@ Per stage:
    file headless and live with no duplicate objects.
 3. **Selfcheck, read back from the model.** Each quantity against an independent measure, nothing inside another
    stage's piece (meshes and curves), take-off rows against what they count. Done when this stage's selfcheck and
-   every earlier stage's pass on the rebuilt model.
+   every earlier stage's pass on the rebuilt model, and `scripts/model_names.py -- --built` passes on the saved file
+   (headless, read only; the command is at the top of the script: the collection words and piece names the drawings
+   and the BOQ read, for the stages built so far). The stage being closed must be among the stage codes it prints:
+   a collection not named `<PROJ> STnn <the page's words>` is not seen as that stage. A placeholder in a name
+   (`<line>`, `<grid>`, `<part>`) is letters, digits and `_` (`GB1_A_Conc`), never a hyphen or a space
+   (`GB1_A1-C1_Conc`). Read its `absent` lines against the stage's spec: a feature this house has (a ledge, a ring, a
+   cast slab) that is listed as absent is a wrong name too, fixed before the stage closes.
 4. **Mutations.** One per rule, each caught by its own message, clean controls passing, undo verified. Done when the
    suite reports nothing missed (the whole suite once, at the close, in the background). An earlier stage's suite
    runs again when this stage changed something that stage reads: a line of its builder or checker, a helper either
