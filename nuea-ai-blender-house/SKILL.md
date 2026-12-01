@@ -88,17 +88,22 @@ or `python` instead of `python3`).
    construction order; the drawings and a BOQ down to every bar need it) or a sales model (looks only, for images).
    `NS mode "<house>" construction` (or `sales`).
 4. **Build.** A sales model: Workflow A steps 4–8. A construction model: Workflow B from ST00, with the layout kept
-   hidden as the reference. ✂ after each หมวด: โครงสร้าง ST00–ST05 · ผนังและหลังคา ST06–ST07 · ฝ้า สี กระเบื้อง
-   ST08–ST11 · ไฟฟ้า ST12 · สีรอบสอง ST13 · ประตูหน้าต่างและบัว ST14–ST15 · สุขาภิบาล ST16–ST18 (built in another
-   order: after the last stage of each group), and after any single stage that ran past ~30 runs
-   (`references/working-economy.md`).
+   hidden as the reference. ✂ after every stage: one stage is one chat (`references/working-economy.md` rule 1; a
+   stage alone grows the chat by 100,000–280,000 tokens, and a chat that carries several stages pays for all of them on
+   every reply). The stages form these หมวด, which the สมุดงาน also records: โครงสร้าง ST00–ST05 · ผนังและหลังคา
+   ST06–ST07 · ฝ้า สี กระเบื้อง ST08–ST11 · ไฟฟ้า ST12 · สีรอบสอง ST13 · ประตูหน้าต่างและบัว ST14–ST15 · สุขาภิบาล
+   ST16–ST18 (built in another order: a หมวด is done after the last stage of its group).
 5. **Close.** `NS note "<house>" blender-house "<kind of model, stages built, .blend path>"`, then the gate.
 
-**✂ /clear.** When a หมวด passes its checks: `NS step "<house>" blender-house "<หมวด>" done` and
-`NS next "<house>" blender-house "<the next หมวด>" "/nuea-ai-blender-house ทำต่อ"`. Then tell the user, in their
-language: "✂ จบหมวด <หมวด> แล้ว บันทึกลงสมุดงานเรียบร้อย · แนะนำพิมพ์ /clear เพื่อเริ่มแชตใหม่ เพราะแชตยิ่งยาว
+**✂ /clear.** When a stage passes its checks: `NS step "<house>" blender-house "<STnn>" done` (and
+`NS step "<house>" blender-house "<หมวด>" done` when it was the last stage of its หมวด) and
+`NS next "<house>" blender-house "<the next stage: STnn and a short name, 60 characters at most, in this house's
+build order>" "/nuea-ai-blender-house ทำต่อ"`. Then tell the user, in their
+language: "✂ จบขั้น <STnn ชื่อขั้น> แล้ว บันทึกลงสมุดงานเรียบร้อย · แนะนำพิมพ์ /clear เพื่อเริ่มแชตใหม่ เพราะแชตยิ่งยาว
 Claude ยิ่งต้องอ่านข้อความเก่าทั้งหมดซ้ำทุกครั้งที่ตอบ token หมดเร็วและเริ่มสับสน ไฟล์ทุกอย่างยังอยู่ครบ ·
 จากนั้นพิมพ์ /nuea-ai-blender-house ทำต่อ"
+After the last stage there is no next stage: skip `NS next` and this message, and go on to step 5 (the note, then
+the gate) in the same chat.
 
 **◇ The gate (the last step, every time).** `NS gate "<house>" --after blender-house --have <the nuea-ai-* skills in
 your own skills list, comma-separated>`, and give the user what it prints, word for word: the nuea.ai skills this
@@ -389,11 +394,18 @@ Per stage:
    stage's piece (meshes and curves), take-off rows against what they count. Done when this stage's selfcheck and
    every earlier stage's pass on the rebuilt model.
 4. **Mutations.** One per rule, each caught by its own message, clean controls passing, undo verified. Done when the
-   suite reports nothing missed, and every suite whose module you touched still passes (whole suites once, at the close).
+   suite reports nothing missed (the whole suite once, at the close, in the background). An earlier stage's suite
+   runs again when this stage changed something that stage reads: a line of its builder or checker, a helper either
+   calls, a constant or table row either reads (its value or its name), or an object or collection name its mutations
+   look up. Grep the earlier modules and suites for the name of every function, constant, table and object you changed or
+   renamed: a hit means run that suite. Adding this
+   stage's own tables and its loader line to a shared module hits nothing, and step 3 already ran every earlier
+   stage's selfcheck on the rebuilt model. A suite that needs more than ~10 minutes is never skipped: restructure it
+   to mutate on the saved base file and rebuild only the stage under test (`references/working-economy.md` rule 6).
 5. **Close.** Review the diff, back up the scripts (an old .blend is rebuilt from them, don't keep copies), save, log the
    stage in its spec file (decisions, assumptions) and a handoff for the next session, report in Thai with the quantities and what was assumed,
-   then stop for the user's check. At the end of a หมวด (step 4 of the nuea.ai workflow above) give its ✂ /clear
-   message; inside a หมวด, a stage that ran past ~30 runs gets it too.
+   then stop for the user's check and give the ✂ /clear message of the nuea.ai workflow above: every stage ends
+   its chat.
 
 ## Blender shortcuts
 - Move `G` (`G X/Y/Z` locks an axis), rotate `R`, scale `S`, hide `H` / unhide `Alt+H`, camera view `Numpad 0`,

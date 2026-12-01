@@ -94,8 +94,10 @@ Read before the first stage of a construction (take-off) model, and again when a
   the scratchpad dies with the session.
 - **Split a module past 800 lines by role,** keeping the code as it is. Conduit was split into settings + geometry,
   tables + entry, and the router. The loader order is the only coupling.
-- **After a change to shared code, rebuild and rerun every suite** (four headless Blenders in parallel). A changed
-  wall cut moved the porch tile grid. A stricter check found a real tile clash. A renamed object broke an old test.
+- **After a change to shared code, rebuild and run every stage's selfcheck, then rerun the suite of each stage
+  whose builder, checker or suite reads what changed** (SKILL.md, Per stage, step 4: grep the earlier modules and
+  suites for every name you changed; several headless Blenders in parallel). A changed wall cut moved the porch tile
+  grid. A stricter check found a real tile clash. A renamed object broke an old test.
 
 - **Keep a bmesh referenced while you read it.** `max(v.co.z for v in _world_bm(o).verts)` lets the temporary bmesh
   be freed mid-iteration, and Blender crashes, both the live session and headless. Bind it, read it, then `free()`.
