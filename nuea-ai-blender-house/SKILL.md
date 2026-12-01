@@ -401,4 +401,4 @@ Per stage:
   "disappeared" in P-2389).
 
 ## New lessons
-Add each new gotcha where its branch lives — `SKILL.md` for Workflow A, the matching `references/` file for a stage or the method — with the job it came from, not to memory.
+A gotcha found on a job goes into that job's folder: the stage's spec file, under `## Lessons`, where the next stage's session reads it with the handoff. Do not write into this skill's own files from a job: an installed skill is replaced whole by the next update, and a copy that has drifted no longer builds the same house as everyone else's. A lesson that should reach every user belongs in the skill's repository.

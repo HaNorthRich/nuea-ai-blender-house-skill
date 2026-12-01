@@ -60,4 +60,4 @@ The detail was not the cost. Four habits were:
 2. Decide the batch of questions, ask them once, write the answers into the spec.
 3. Write the stage's tables and builder. Build once on the base file. Run the check in collect mode.
 4. Fix all failures in one edit, then run again. Add one mutation per new rule.
-5. Close: full suite, quantities into the spec, one render, handoff note, and the skill's lessons for the stage. Then `/clear`.
+5. Close: full suite, quantities into the spec, one render, handoff note, and the stage's lessons into its spec (`## Lessons`; never into the skill's files). Then `/clear`.
