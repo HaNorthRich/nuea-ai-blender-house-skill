@@ -11,7 +11,7 @@ filled them (stage-sanitary.md). Check an earlier stage before calling a line a 
 |---|---|---|
 | ปรับพื้นที่ วางผัง ขุด ถมกลับ | ST00 grid, ST01 excavation | backfill = excavation − what is cast in it, read off ST01–ST03 |
 | คอนกรีตหยาบ · ทรายรองก้นหลุม · คอนกรีต · เหล็ก · ลวด · ไม้แบบ · ตะปู (ฐานราก คาน ตอม่อ เสา) | ST01 ST02 ST03 ST05 | done |
-| งานกำจัดปลวก (ตร.ม.) | ST18: area = the house's beam outline + porch; plus the pipe rings A-02 asks for (ระบบกันปลวกชนิดเดินท่อ) | 94.14 ตร.ม. |
+| งานกำจัดปลวก (ตร.ม.) | ST03b (pipes; injection heads in ST18): area = the house's beam outline + porch; plus the pipe rings A-02 asks for (ระบบกันปลวกชนิดเดินท่อ) | 94.14 ตร.ม. |
 | แผ่นพื้นสำเร็จ · topping · RB9 ห้องน้ำ · wire mesh | ST04 | done |
 | กระเบื้องซีแพค · ครอบ · ขอยึด · สกรู · ปูนยาแนวครอบ | ST07 covering + caps | done |
 | แผ่นสะท้อนความร้อน / ฉนวน | ฉนวน A-02 "ใต้หลังคาที่มีฝ้า" = ST08 wool on the ceilings · "แผ่นสะท้อนความร้อนใต้แป" only if the drawings ask | SS-02: wool done; foil not asked → question |

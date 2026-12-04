@@ -10,7 +10,8 @@ names, and the floor once ST04 exists), so a stage's wrong name stops at that st
 
 Every nuea.ai skill that ships this file also ships references/model-names.md, which this script reads: the page's
 tables are the contract. Exit 1 (and a list) when a stage collection or a needed name is missing; an `if ...` name
-of a feature the house does not have is only reported.
+of a feature the house does not have is only reported. The page's "Checked spec words" are checked the same way: a
+piece with the right name and another `element`, `type` or a missing key is a piece the drawings do not find.
 """
 import os
 import re
@@ -19,9 +20,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAGES = (os.path.join(HERE, "..", "references", "model-names.md"), os.path.join(HERE, "model-names.md"))
 NEEDS = ("always", "if carport", "if wing", "if valley", "if hip", "if ledge", "if ring", "if short posts", "if planks", "if cast slab",
-         "if ground slab", "if wp sockets", "if outlets", "if hood", "if pump", "if tv", "if ac")   # the page's "Need" paragraph
+         "if ground slab", "if wp sockets", "if outlets", "if hood", "if pump", "if tv", "if ac", "if door apron")   # the page's "Need" paragraph
 FLOORS = ("if planks", "if ground slab")   # a house has one floor system (or both): neither stops
 NAME = re.compile(r"`((?:[A-Za-z0-9_]|<\w+>)+)`")
+BAR_STAGES = ("ST01", "ST02", "ST03", "ST04", "ST05")   # the structure export reads every curve of these stages as bars
+BAR_WORDS = {"rebar", "ties", "stirrups", "mesh",       # ... each spline one bar or loop on the S sheets
+             "anchor_bolt", "dowel"}                    # ... or carried and not drawn (a steel post's bolts, wall dowels)
 
 
 def contract(text):
@@ -110,6 +114,108 @@ def check(stages, pieces, members, materials, built=False):
     return prefix, problems, absent
 
 
+def spec_words(text, stages):
+    """Rows of the page's "Checked spec words" table: (code, name or None for `any` or "" for `each`, element or None
+    for `free`, [type templates] or None, [keys], need). Every row must parse: a row skipped is a word never checked."""
+    codes, rows, on = {s.split()[0] for s in stages}, [], False
+    tick = lambda cell: re.findall(r"`([^`]+)`", cell)   # noqa: E731
+    for line in text.splitlines():
+        if line.startswith("## "):
+            on = line[3:].strip() == "Checked spec words"
+            continue
+        if not on or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells[0] == "stage" or re.fullmatch(r"\|[-:| ]+\|", line.strip()):
+            continue
+        if not (len(cells) == 6 and cells[0] in codes and cells[5] in ("always", "optional")
+                and (NAME.fullmatch(cells[1]) or (cells[1] in ("any", "each") and cells[2] != "free"))
+                and (cells[2] == "free" or len(tick(cells[2])) == 1) and (cells[3] == "free" or tick(cells[3]))
+                and (cells[4] == "-" or tick(cells[4]))):
+            raise ValueError(f"model-names.md, Checked spec words: cannot read the row {line!r}")
+        rows.append((cells[0], {"any": None, "each": ""}.get(cells[1]) if cells[1] in ("any", "each") else tick(cells[1])[0],
+                     None if cells[2] == "free" else tick(cells[2])[0],
+                     None if cells[3] == "free" else tick(cells[3]), tick(cells[4]), cells[5]))
+    if not rows:
+        raise ValueError("model-names.md: no 'Checked spec words' table")
+    return rows
+
+
+def _fit(template, value, got=None):
+    """Does `value` fit `FL<n>`? A placeholder the piece's name filled (got = {"n": "1"}) must repeat it: FL1."""
+    return re.fullmatch("".join((re.escape(got[p[1:-1]]) if got and p[1:-1] in got else r"\w+") if p.startswith("<")
+                                else re.escape(p) for p in re.split(r"(<\w+>)", template) if p), value) is not None
+
+
+def _held(name, obj):
+    """{"n": "1"} when obj fits the row's name TL_FL<n>, else None (a placeholder used twice keeps its first value)."""
+    parts = [p for p in re.split(r"(<\w+>)", name) if p]
+    m = re.fullmatch("".join(r"(\w+)" if p.startswith("<") else re.escape(p) for p in parts), obj)
+    return dict(reversed(list(zip((p[1:-1] for p in parts if p.startswith("<")), m.groups())))) if m else None
+
+
+def check_words(stages, pieces, rows, members, words, prefix, curves=()):
+    """Problems with the spec words on the pieces' data. words = {object name: (element, type, {its keys}, room)};
+    members as check(). A stage not built yet is skipped, but its words on another stage's piece are a problem already.
+    curves = the names of the curve objects: in the structure stages each is a bar under one of BAR_WORDS."""
+    colls = {s.split()[0]: f"{prefix} {s}" for s in stages}
+    stage_of = {}     # object -> its stage's code; the house's own stages (ST19 ...) count too
+    for c in sorted(members):
+        m = re.fullmatch(re.escape(prefix) + r" (ST\d\db?)(?: .*)?", c)
+        for o in members[c] if m else ():
+            stage_of.setdefault(o, m.group(1))
+    problems = []
+    odd = sorted(o for o in curves if stage_of.get(o) in BAR_STAGES and words[o][0] and words[o][0] not in BAR_WORDS)
+    for word in sorted({words[o][0] for o in odd}):
+        named = [f"{stage_of[o]} {o}" for o in odd if words[o][0] == word]
+        problems.append(f"{len(named)} curve(s) with element {word!r} ({', '.join(named[:4])}{' ...' if len(named) > 4 else ''}): "
+                        f"a structure stage's curve is one of {' '.join(sorted(BAR_WORDS))}")
+    for code, name, element, types, keys, need in rows:
+        def typed(o, got=None):
+            return (element is None or words[o][0] == element) and \
+                (types is None or any(_fit(t, words[o][1], got) for t in types))
+
+        want = " + ".join(([f"{element} / {' or '.join(types) if types else 'any type'}"] if element else []) + keys)
+        if element and types:     # these words are this stage's: on another stage's piece the drawings read two specs
+            away = sorted(o for o in words if stage_of.get(o, code) != code and typed(o))
+            if away:
+                some = ", ".join(f"{stage_of[o]} {o}" for o in away[:4]) + (" ..." if len(away) > 4 else "")
+                problems.append(f"{len(away)} piece(s) outside {code} carry {element} / {words[away[0]][1]}, {code}'s spec "
+                                f"words ({some}): a piece of another stage takes a type code of its own, a second "
+                                f"coat's piece carries no element, a {code} piece goes in {code}'s collection")
+        if colls[code] not in members:
+            continue
+        pool = [o for o in members[colls[code]] if o in words]
+        if name is None:
+            if need == "always" and not any(typed(o) and set(keys) <= words[o][2] for o in pool):
+                problems.append(f"{code}: no piece carries {want}")
+            continue
+        if name == "":      # each piece of the stage under these words carries the keys its export reads
+            if need == "always" and not any(typed(o) for o in pool):     # none at all: the word is spelt another way
+                problems.append(f"{code}: no {element} piece ({' or '.join(types) if types else 'any type'}): its export "
+                                f"finds its pieces by this element")
+            bad = sorted(o for o in pool if typed(o) and not set(keys) <= words[o][2])
+            if bad:
+                lacks = sorted(set(keys) - words[bad[0]][2])
+                problems.append(f"{code}: {len(bad)} {element} piece(s) without {' + '.join(keys)} "
+                                f"(first: {bad[0]} lacks {' + '.join(lacks)})")
+            continue
+        rivals = [r for c, n, _, r in pieces if c == code and literal(n) > literal(name)]
+        def right(o):
+            got = _held(name, o)
+            return typed(o, got) and set(keys) <= words[o][2] and ("room" not in keys or words[o][3] == got.get("room"))
+
+        bad = sorted(o for o in pool if _held(name, o) is not None and not any(r.fullmatch(o) for r in rivals)
+                     and not right(o))
+        if bad:
+            el, ty, ks, room = words[bad[0]]
+            has = [f"{el or '-'} / {ty or '-'}"] + [f"room {room!r}" if k == "room" else k for k in keys if k in ks]
+            lacks = [k for k in keys if k not in ks]
+            problems.append(f"{code} {name}: {len(bad)} piece(s) without {want} (first: {bad[0]} carries "
+                            f"{' + '.join(has)}{'; lacks ' + ' + '.join(lacks) if lacks else ''})")
+    return problems
+
+
 def page():
     for p in PAGES:
         if os.path.exists(p):
@@ -125,13 +231,13 @@ def selftest():
 
     text = page()
     stages, pieces = contract(text)
-    rows = len(re.findall(r"^\| (?:ST\d\db?|material) \|", text, re.M))
+    rows = len(re.findall(r"^\| (?:ST\d\db?|material) \|", text.split("\n## Specs")[0], re.M))   # the Pieces table's
     ok(rows == len(pieces), f"{rows} piece rows on the page, {len(pieces)} read")
-    words = {s.split()[0]: s for s in stages}
+    words = words_of = {s.split()[0]: s for s in stages}
     fill = lambda name: re.sub(r"<\w+>", "X1", name)   # noqa: E731
 
-    def house(drop=(), move=None, colls=None):
-        m = {f"P-1 {s}": [] for s in (stages if colls is None else colls)}
+    def house(drop=(), move=None):
+        m = {f"P-1 {s}": [] for s in stages}
         for code, name, _, _ in pieces:
             if code != "material" and fill(name) not in drop:
                 m.setdefault(f"P-1 {words[move if fill(name) == 'RF_Bed' and move else code]}", []).append(fill(name))
@@ -160,8 +266,8 @@ def selftest():
     ok(check(stages, pieces, house(floor["if planks"]), mats)[1] == [], "a slab on fill alone passes")
     ok(check(stages, pieces, house(floor["if planks"] | floor["if ground slab"]), mats)[1] ==
        ["ST04 floor: no row of if planks or if ground slab found"], "a house with no floor stops")
-    ok(f"collection 'P-1 {stages[-1]}' missing" in check(stages, pieces, house(colls=stages[:-1]), mats)[1],
-       "a missing collection")
+    gone = {k: v for k, v in house().items() if k != f"P-1 {stages[-1]}"}   # the last stage has a piece row (ST18's apron)
+    ok(f"collection 'P-1 {stages[-1]}' missing" in check(stages, pieces, gone, mats)[1], "a missing collection")
     # a model still being built: only the stages that exist are checked, and a wrong name in one of them stops
     upto = [s for s in stages if s.split()[0] <= "ST03"]
     part = {c: v for c, v in house().items() if c[len("P-1 "):] in upto}
@@ -206,7 +312,81 @@ def selftest():
             ok(False, f"read a bad row: {bad}")
         except ValueError:
             pass
-    print(f"selftest ok: {len(stages)} stages, {len(pieces)} names")
+    # the spec words: a house whose pieces carry every row's words passes; each kind of wrong word is named
+    rows = spec_words(text, stages)
+    ok(len(rows) == len(re.findall(r"^\| ST\d\db? \| (?:any|each|`[^`]+`) \| (?:free|`)", text, re.M)) and len(rows) > 10,
+       f"{len(rows)} spec-word rows read")
+    mem, words = house(), {}
+    for i, (code, name, element, types, keys, need) in enumerate(rows):
+        o = fill(name) if name else f"W{i}"
+        if not name:
+            mem[f"P-1 {words_of[code]}"].append(o)
+        words[o] = (element or "x", fill(types[0]) if types else "x", set(keys), "X1")
+    cw = lambda w, m=mem: check_words(stages, pieces, rows, m, w, "P-1")   # noqa: E731
+    ok(cw(words) == [], f"a house with every spec word passes: {cw(words)}")
+    board = fill("CL_<room>_Board")
+    ok(cw({**words, board: ("board", "gyp", {"th"}, "")}) ==
+       ["ST08 CL_<room>_Board: 1 piece(s) without board / gyp or mr or smart + th + room (first: CL_X1_Board carries "
+        "board / gyp + th; lacks room)"], "a ceiling board with no room")
+    ok(cw({**words, board: ("board", "gyp", {"th", "room"}, "BED9")})[0].endswith("carries board / gyp + th + room 'BED9')"),
+       "a ceiling board whose room is not its name's")
+    ok(cw({**words, "CL_EAVE_Board": ("soffit", "smart", {"th"}, "")})[0].startswith(
+        "ST08 CL_EAVE_Board: 1 piece(s) without board / gyp or mr or smart + th"),
+       "the eave soffit has its own row in Pieces, so its words have a row of their own here")
+    ok(cw({**words, "CL_CARPORT_Board": ("board", "smart", {"th"}, "")}) == [],
+       "the carport's board has its own row in Pieces: it is not a room's board")
+    ok(cw({**words, "TL_FLX1": ("tile", "FL2", {"th"}, "")})[0].startswith("ST11 TL_FL<n>: 1 piece(s) without tile / FL<n> + th"),
+       "TL_FL1 typed FL2: the type repeats the name's number")
+    ok(cw({**words, "TL_FLX1": ("floor_tile", "TL_floor", {"th"}, "")})[0].endswith("(first: TL_FLX1 carries floor_tile / TL_floor + th)"),
+       "another word for a tile")
+    skirt = next(o for o, w in words.items() if w[:2] == ("skirt", "skirt"))
+    ok(cw({o: w for o, w in words.items() if o != skirt}) == ["ST11: no piece carries skirt / skirt + th"], "no skirting spec")
+    pc6 = next(o for o, w in words.items() if w[:2] == ("paint", "PC6"))
+    ok(cw({o: w for o, w in words.items() if o != pc6}) == [], "an optional word may be absent")
+    moved = {c: [o for o in v if o != pc6] + ([pc6] if c == "P-1 ST18 Extras" else []) for c, v in mem.items()}
+    ok("P-1 ST18 Extras" in mem and cw(words, moved)[0].startswith(
+        f"1 piece(s) outside ST10 carry paint / PC6, ST10's spec words (ST18 {pc6}): a piece of another stage takes"),
+       "a later stage reusing a paint code")
+    own = dict(mem, **{"P-1 ST19 Front": ["FR_Paint"]})
+    ok(cw({**words, "FR_Paint": ("paint", "PC1", {"th"}, "")}, own)[0].startswith(
+        "1 piece(s) outside ST10 carry paint / PC1, ST10's spec words (ST19 FR_Paint)"), "a stage of the house's own counts too")
+    coat2 = {c: v + (["PC_Walls_2"] if c == "P-1 ST13 Paint Coat 2" else []) for c, v in mem.items()}
+    ok("P-1 ST13 Paint Coat 2" in mem and "a second coat's piece carries no element" in
+       cw({**words, "PC_Walls_2": ("paint", "PC1", {"th"}, "")}, coat2)[0], "a second coat that kept its element")
+    ok(cw({**words, "PC_Walls_2": ("", "", {"th"}, "")}, coat2) == [], "a second coat with no element is not counted")
+    ok(cw({**words, "SN_Dev_ptrap": ("device", "ptrap", {"th", "type"}, "")}) ==
+       ["ST16: 1 device piece(s) without names + type + th (first: SN_Dev_ptrap lacks names)"],
+       "a device the Pieces table names is checked like every device of its stage")
+    pipe = next(o for o, w in words.items() if w[0] == "pipe")
+    ok(cw({**words, pipe: ("pipe", "x", {"th", "size"}, "")}) ==
+       [f"ST16: 1 pipe piece(s) without th + od_m + system + size (first: {pipe} lacks od_m + system)"],
+       "a pipe without the keys the sanitary export reads")
+    flex = [o for o, w in words.items() if w[0] == "flex"]
+    ok(flex and cw({o: (("conduit", "flex") + w[2:] if o in flex else w) for o, w in words.items()}) ==
+       ["ST12b: no flex piece (any type): its export finds its pieces by this element"],
+       "flexible conduit kept under another element: an each row marked always needs one piece")
+    bars = dict(words, C1_A1_Bars=("rebar", "C1", {"th"}, ""), C1_A1_Hooks=("hook", "C1", {"th"}, ""), RF_Weld=("weld", "RW1", set(), ""))
+    held = {c: v + (["C1_A1_Bars", "C1_A1_Hooks"] if c == "P-1 ST05 Columns" else ["RF_Weld"] if c == "P-1 ST07 Roof" else [])
+            for c, v in mem.items()}
+    ok("P-1 ST05 Columns" in mem and "P-1 ST07 Roof" in mem and
+       check_words(stages, pieces, rows, held, bars, "P-1", ["C1_A1_Bars", "C1_A1_Hooks", "RF_Weld"]) ==
+       [f"1 curve(s) with element 'hook' (ST05 C1_A1_Hooks): a structure stage's curve is one of {' '.join(sorted(BAR_WORDS))}"],
+       "a structure curve under a word the S sheets do not know; a roof weld is not a bar")
+    try:
+        spec_words(text.replace("## Checked spec words", "## Checked words"), stages)
+        ok(False, "a page without the table was read as nothing to check")
+    except ValueError:
+        pass
+    early = {c: v for c, v in mem.items() if c[len("P-1 "):].split()[0] <= "ST06"}
+    ok(cw(words, early) == [], "stages not built yet are not asked for their words")
+    for bad in ("| ST11 | any | free | `x` | - | always |", "| ST11 | any | `a` | `x` | - | sometimes |",
+                "| ST99 | any | `a` | `x` | - | always |", "| ST11 | TL_X | `a` | `x` | - | always |"):
+        try:
+            spec_words(text.replace("## Checked spec words", "## Checked spec words\n\n" + bad, 1), stages)
+            ok(False, f"read a bad spec-word row: {bad}")
+        except ValueError:
+            pass
+    print(f"selftest ok: {len(stages)} stages, {len(pieces)} names, {len(rows)} spec-word rows")
 
 
 def main():
@@ -219,12 +399,22 @@ def main():
     members = {c.name: [o.name for o in c.all_objects] for c in bpy.data.collections}
     built = "--built" in sys.argv
     prefix, problems, absent = check(stages, pieces, members, [m.name for m in bpy.data.materials], built)
+    words = {}
+    for o in bpy.data.objects:      # the spec is read on the piece's data (mesh, curve), where the export tools read it
+        d = o.data if o.data is not None and hasattr(o.data, "keys") else {}
+        words[o.name] = (str(d.get("element", "")), str(d.get("type", "")), set(d.keys()), str(d.get("room", "")))
+    curves = [o.name for o in bpy.data.objects if o.type == "CURVE"]
+    wrong = check_words(stages, pieces, spec_words(page(), stages), members, words, prefix, curves) if prefix else []
     for a in absent:
         print(f"  absent (the house has no such feature): {a}")
     for p in problems:
         print(f"  MISSING: {p}")
-    if problems:
-        sys.exit(f"model-names: {len(problems)} missing in {prefix or 'the model'}: the drawings cannot be exported")
+    for p in wrong:
+        print(f"  SPEC: {p}")
+    if problems or wrong:
+        sys.exit(f"model-names: {len(problems)} missing, {len(wrong)} wrong spec words in {prefix or 'the model'}: "
+                 f"the drawings cannot be exported" + ("\n  SPEC = element / type + keys on the piece's data (mesh or "
+                 "curve, not the object); the rows: references/model-names.md, Checked spec words" if wrong else ""))
     if built:
         done = [s.split()[0] for s in stages if f"{prefix} {s}" in members]
         print(f"model-names ok so far: {prefix}, {len(done)} of {len(stages)} stages built ({' '.join(done)}); "

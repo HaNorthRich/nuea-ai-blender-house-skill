@@ -143,6 +143,8 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
 - **Termite (A-02 piped system, no layout):**
   - Lay a ring in each crawl-space cell, from the cells' clear plans between beam faces. A slab outline includes the beam, and a ring there cuts the plinth.
   - The BOQ line is the area: the beam outline plus the porch.
+  - Site order: the pipes go in after the ground beams and before the ground floor; the injection heads go on after the base plaster. So build the rings, their lead pipes and the area piece as their own stage `<PROJ> ST03b Termite Pipes`, after ST03 and before ST04. ST18 keeps the injection heads and reads each lead pipe's end from the pipes already laid.
+  - At ST03b the fill, the sanitary pipes and the door aprons are not built yet. Take the ring level from the fill level ST04 will build, and let ST18's checks measure the rings against the finished house (the fill, the pipes of ST16, the aprons).
 - **Skirting:**
   - Lay a strip on every bottom edge, at the house floor, of the last interior paint film. It then stops by itself at doors, tile and counters.
   - Check every painted foot along its length, and every strip on paint. A room-rect ray sweep false-alarmed through a protruding column.

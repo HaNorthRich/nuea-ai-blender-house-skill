@@ -46,7 +46,7 @@ References (read when the pointer's condition holds):
 | `references/stage-tiles.md` | steps, waterproofing, screed, floor/wall tiles, skirting |
 | `references/stage-electrical.md` | lights, switches, sockets, consumer unit, conduit, wire, the service main |
 | `references/stage-sanitary.md` | water supply, soil/waste/vent pipes, septic tank, grease trap, manholes, water tank, pump; sanitary ware, counters, bath accessories |
-| `references/model-names.md` | before the first stage of a construction model that will be drawn: the collection words and piece names nuea-ai-draftcad reads (`scripts/model_names.py` checks them) |
+| `references/model-names.md` | before the first stage of a construction model that will be drawn, and again at the start of every stage for that stage's rows (Pieces, Specs, Checked spec words): the collection words, piece names and spec words nuea-ai-draftcad reads (`scripts/model_names.py` checks them at the stage's close) |
 | `references/boq-coverage.md` | before the first stage and before a take-off script: which stage feeds each line of your BOQ template, and the lines a model tends to miss |
 | `references/stage-openings.md` | door sets, aluminium windows/doors, glass, screens |
 | `references/visual-extras.md` | furniture/plant/car assets, landscape, CAD drawings, SketchUp hand-off, a site plan |
@@ -90,7 +90,7 @@ or `python` instead of `python3`).
 4. **Build.** A sales model: Workflow A steps 4–8. A construction model: Workflow B from ST00, with the layout kept
    hidden as the reference. ✂ after every stage: one stage is one chat (`references/working-economy.md` rule 1; a
    stage alone grows the chat by 100,000–280,000 tokens, and a chat that carries several stages pays for all of them on
-   every reply). The stages form these หมวด, which the สมุดงาน also records: โครงสร้าง ST00–ST05 · ผนังและหลังคา
+   every reply). The stages form these หมวด, which the สมุดงาน also records: โครงสร้าง ST00–ST05 (รวม ST03b ท่อกันปลวก ถ้าบ้านมีระบบเดินท่อ) · ผนังและหลังคา
    ST06–ST07 · ฝ้า สี กระเบื้อง ST08–ST11 · ไฟฟ้า ST12 · สีรอบสอง ST13 · ประตูหน้าต่างและบัว ST14–ST15 · สุขาภิบาล
    ST16–ST18 (built in another order: a หมวด is done after the last stage of its group).
 5. **Close.** `NS note "<house>" blender-house "<kind of model, stages built, .blend path>"`, then the gate.
@@ -375,11 +375,14 @@ session with its spec as the handoff · drawings read once into `FACTS.md` · re
 and formulas instead of reasoning numbers out · `checks.each` so one run lists every fault · iterate on a base file, filtered
 output · only the touched mutations until the stage closes · stop after three runs on the same assert and change the design.
 
-Order: ST00 grid · ST01 footings · ST02 stubs · ST03 ground beams · ST04 slab · ST05 columns · ST06 walls + wall
+Order: ST00 grid · ST01 footings · ST02 stubs · ST03 ground beams · ST03b termite pipes (only a house with a piped
+termite system; collection `<PROJ> ST03b Termite Pipes`) · ST04 slab · ST05 columns · ST06 walls + wall
 plate · ST07 roof frame → fascia → covering · ST08 ceilings · ST09 primer · ST10 paint coat 1 · ST11 tiles · ST12
 electrical · ST13 paint coat 2 · ST14 doors, windows, aluminium · ST15 exterior mouldings (when the drawings have
 them) · ST16 sanitary pipes and tanks · ST17 sanitary ware, counters, bath accessories · ST18 the rest of the BOQ
-(termite system, skirting, flashing, service hatch; roof insulation is ST08's wool unless the drawings ask for foil).
+(termite injection heads, skirting, flashing, service hatch; roof insulation is ST08's wool unless the drawings ask for
+foil). ST03b's pipes go in after the ground beams and before the ground floor, as on site; its notes are in
+`references/stage-sanitary.md`.
 ST16–ST18 all read `references/stage-sanitary.md`; the other stages read their own `references/stage-*.md`;
 `references/boq-coverage.md` says which BOQ lines each one feeds. Build order may differ from site order (SS-02 built
 ST09 → ST14 → ST15 → ST11 → ST10 → ST12 → ST13): say so in each spec, and keep the site order in its "ส่งต่อ".

@@ -21,7 +21,7 @@ Need: `always` = every house; `if carport` · `if wing` (a second roof wing with
 meet in a valley) · `if hip` (hip rafters) · `if ledge` (a ledge beam round a sunken bathroom slab) · `if ring` (a ring
 bar round each footing mat) · `if short posts` (short posts on the rafters and the hips) · `if planks` (a precast plank floor on the
 ground beams) · `if cast slab` (slabs cast on the beams with their own bars: bathrooms, a porch) · `if ground slab` (a slab cast on compacted fill) · `if wp sockets` (weatherproof
-sockets) · `if outlets` (telephone or TV outlets) · `if hood` (a cooker hood point) · `if pump` (a water pump point) · `if tv` (a TV outlet with its own symbol) · `if ac` (an air-conditioner point)
+sockets) · `if outlets` (telephone or TV outlets) · `if hood` (a cooker hood point) · `if pump` (a water pump point) · `if tv` (a TV outlet with its own symbol) · `if ac` (an air-conditioner point) · `if door apron` (a step slab outside a back or side door)
 = only a house that has one, and then
 every row of that feature: once any of its rows is found the checker takes the house to have it. The floor is at
 least one of `if planks` and `if ground slab` (both allowed): a house with neither stops. A piece is looked for in its stage's collection, and counts only for the most
@@ -67,7 +67,7 @@ All twenty, by these exact words; a stage with nothing in it (no exterior mouldi
 | ST01 | `F<n>_<grid>_Sand` | always | compacted sand under the lean concrete | struct_export |
 | ST01 | `F<n>_<grid>_Rebar` | always | footing bar mat | struct_export |
 | ST01 | `F<n>_<grid>_Ring` | if ring | ring bar round the mat | struct_export |
-| ST02 | `P<n>_<grid>_Conc` | always | stub concrete (ตอม่อ) | struct_export |
+| ST02 | `P<n>_<grid>_Conc` | always | stub concrete (ตอม่อ); a footing with no concrete column over it (a porch corner under a steel post) must carry exactly one stub | struct_export |
 | ST02 | `P<n>_<grid>_Bars` | always | main bars, each one line from the footing to the column head | struct_export |
 | ST02 | `P<n>_<grid>_Ties` | always | stub ties | struct_export |
 | ST03 | `GB<n>_<line>_Conc` | always | ground beam concrete | section_cut, struct_export |
@@ -132,6 +132,7 @@ All twenty, by these exact words; a stage with nothing in it (no exterior mouldi
 | ST07 | `RF_CS_<n>` | if carport | carport short posts | elev_export, A-17 |
 | ST07 | `RF_P_C<part>` | if carport | carport extra plates | elev_export, A-17 |
 | ST08 | `CL_<room>_Board` | always | one ceiling per room: its material gives the ceiling type | ceiling_export, elev_export, fixture_heights |
+| ST08 | `CL_EAVE_Board` | always | the eave soffit round the house: a ceiling board that is no room (its pieces are `CL_EAVE_…`) | A-04 rooms, A-05, A-07 |
 | ST08 | `CL_CARPORT_Board` | if carport | carport ceiling | elev_export, A-17 |
 | ST08 | `CL_CARPORT_Frame` | if carport | carport ceiling frame | A-17 |
 | ST10 | `PC_Ceil` | always | ceiling paint | elev_export (room ceiling levels) |
@@ -186,7 +187,17 @@ All twenty, by these exact words; a stage with nothing in it (no exterior mouldi
 | ST17 | `FX_Stop` | always | stop valve | fixture_heights |
 | ST17 | `FX_KitchenTop` | always | kitchen counter | plan_furniture, SN-31 |
 | ST17 | `FX_Sink` | always | kitchen sink | plan_furniture, SN-31 |
+| ST18 | `XT_Apron_<door>_Plaster` | if door apron | the step slab outside a door: its plaster skin is its footprint on the floor plan | site_export, elev_export, elev_render |
 | material | `M_Roof_CPAC` | always | tile material | retile |
+
+A house's own stage after ST18 (the class house: `<PROJ> ST19 Front`) is outside this contract and is not checked.
+`site_export` draws these of its pieces on the floor plan where the model has them, by name: `FR_Deck_Trim` (the
+front deck's edge), `FR_Stair_Conc` (front stair, one island per tread), `FR_Perg_Posts` (pergola posts, one island
+each), `FR_Box_Frame` (slat box) and `FR_Fin_Rails` (fin screen). Another house's own outside pieces need a row in
+`tools/site_export.py` `OUTSIDE` before they show on A-04. In the elevations, the sections and their 3D pictures every
+mesh of a stage numbered after 18 is drawn as it stands (`elev_export` prints the stages it took in), so keep there only
+what belongs to the house's face. A stage named `<PROJ> ST03b Termite Pipes` (pipes laid before the ground floor) is
+hidden in those views, as `ST18 Extras` is apart from the door aprons.
 
 Opening codes (`UN_<code>_*`, the `<code>` before the first `_` of an opening's name): `D<n>` for every door,
 a sliding glass door too, and `W<n>` for every window; one code per size and make (E42's kitchen door is a `D2`, as the
@@ -215,6 +226,7 @@ free (the build's own schedule codes).
 | carport slab · its ribs | `concrete` | `GS` · `GS_rib` |
 | column head plate | `plate` | the column's type |
 | wall plate · ridge beam · hip · valley · rafter · post · short post | `steel` | `AS` · `RG` · `HP` · `VL` · `RT` · `PS` · `ST` |
+| the same roof members under the build's own schedule code (stages ST06, ST07) · a beam under the posts | `steel` | free (`RF1`…), with spec `member` in lower case: `ridge` · `post` · `hip` · `valley` · `rafter` · `beam` (or type `KB`: its back level with the wall plates, one spec for all). A type that is a contract code less its number (`AS1`, `ST`) wins over the role word; a roof steel piece with neither stops the roof-frame sheets |
 | carport rafters · purlins | `steel` | `CR` · `CP` |
 | battens | `batten` | `RB` |
 | roof tiles (`RF_Bed`) · carport sheet | `roof_tile` · `sheet` | free |
@@ -222,12 +234,12 @@ free (the build's own schedule codes).
 | brick · plaster | `masonry` · `plaster` | `WL` · `PL1` |
 | paint | `paint` | primer `PR1` walls · `PR2` ceilings in · `PR3` ceilings out · `PC1` walls in · `PC2` walls out · `PC4` ceilings · `PC6` ceilings out, only when they take another paint than `PC4` |
 | skirting · ceiling insulation | `skirt` · `wool` | `skirt` · `CW` |
-| ceiling board · frame · rods | `board` · `cline` · `rod` | `gyp` · `mr` · `smart` (the board's material: `M_Gypsum`, `M_GypsumMR`, `M_Smartboard`; its `th` gives the sheet size `1.20`) |
+| ceiling board · frame · rods | `board` · `cline` · `rod` | `gyp` · `mr` · `smart` (the board's material: `M_Gypsum`, `M_GypsumMR`, `M_Smartboard`; its `th` gives the sheet size `1.20`; its `room` is the `<room>` of its name) |
 | fixtures (`FX_…`) | `fixture` | `wc` `basin` `counter` `faucet` `shower` `shvalve` `tap` `mirror` `paper` `spray` `grate` `rail` `soap` `stop` |
 | kitchen counter (`FX_KitchenTop`) | `counter` | `kitchen` |
 | sanitary pipes · fittings · devices | `pipe` · `fitting` · `device` | fittings: `<system>_…` · devices `gv` `gvnc` `cv` `meter` `fco` `aav` `ptrap` `fj` |
 | sanitary items | `tank` · `pump` · `manhole` · `concrete` | `water` `septic` `grease` · `pump` · `mh` · `pad` |
-| electrical points (`EL_…`) | free | `DL` `SW` `SO` `WP` `TEL` `LP` `WH` `HOOD` `PUMP` |
+| electrical points (`EL_…`) · conduit boxes | free | `DL` `SW` `SO` `WP` `TEL` `LP` `WH` `HOOD` `PUMP`; the mesh also carries `names`: one name per device in it |
 | conduit · flexible conduit | `conduit` · `flex` | free |
 
 A concrete piece also carries `grade` (`St.240 ksc`: a cylinder strength in ksc). A bar, tie, stirrup or mesh piece
@@ -236,3 +248,98 @@ carries `bar`, `dia_mm` and, when it repeats, `spacing` (m).
 nuea-ai-boq-takeoff takes its quantities from these specs alone: every piece that is bought or paid for carries its
 product in `th` and, where its stage counts it, `count`, `length` (m) or `area` (m2); concrete, sand and bars are
 measured from the geometry.
+
+## Data on the pieces
+
+What the export tools read off a piece's data beyond `element`, `type` and `th`, stage by stage. A value in another
+form does not stop the names check, but the export stops or the sheet draws the wrong thing.
+
+- **`th`** is the product as a list of materials prints it: no `·`, no sheet code, no date, no object name, no build note
+  ("สมมติ", "รอยืนยัน"). A note goes in a key of its own (`note`).
+- **ST08.** The eave soffit is `CL_EAVE_Board`, `room` = `EAVE`: a ceiling board, never a room.
+- **ST12 device meshes (`EL_…`).** One mesh per kind. A device is the mesh parts whose centres lie within 5 cm of each other; two devices' centres stand
+  further apart. `names`:
+  one name per device; `gangs`: one number per device (a switch plate's 1, 2 or 4; 1 for the rest); both **in the order
+  the devices are made in the mesh**, because the export pairs them with the parts in mesh order (names sorted by
+  letter put every label on another device). `count`: what the BOQ counts (a 4-gang plate counts 4). Each device but a
+  lamp stands on its wall: a wall within 3 cm behind the plate, 6.5 cm for `WP` and `PUMP` on a surface box; a floor
+  under it (a pump point, or a `WP` on a surface box outside, may stand over the ground: no floor reads ±0.00); its
+  height above that floor between 0 and 2.5 m. A water-heater point that is a blank plate says
+  "หน้ากากปิด" in its `th`.
+- **ST12b.** `CD_Boxes`: `names` (one per box) and `th`. A conduit run is a mesh under `conduit` (its `type` the size)
+  with `a` and `b`, the points its two ends meet (an end at the load centre reads `LP:<its world x or y along the load centre's long side, in metres>`), and
+  `circuits` (`L1+P3`). The first conduit piece the stage makes is a real run, a 12-sided round tube: it gives the
+  drawn diameter and the conduit's spec, so a piece that only carries a total is made after the runs. Each lamp has one flexible conduit, a mesh of its own
+  under `flex`, with `length` (m), `box` (the `CD_Boxes` name it leaves), `light` (the lamp's place in `EL_Lights`'
+  `names`, counted from 0: the lighting plan and E-27's typical run find the lamp by that place, whatever its name; no two flexes name one lamp) and `switch` (`<the switch's name in EL_Switches>:<gang>`, gangs counted from 1). Every
+  gang of every switch plate switches at least one lamp. A piece that only carries a total for the BOQ (all the flex,
+  all the clips) stays under `conduit`.
+- **ST16.** A pipe mesh (`pipe`): `system` (`CW` `S` `W` `V` `AC`), `size` (cold water: `1/2` `3/4` `1` `1 1/4`
+  `1 1/2`), `od_m`, and a `th` reading "ท่อ <kind> (<use>) ขนาด <n> นิ้ว"; each part one straight
+  segment, a closed 12-sided tube of that diameter. The
+  cold-water meshes carry `terminals`, a JSON text `[[code, x, y, z], …]` for every dead end that feeds a fixture
+  (`WC` `LAV` `SH` `SRH` `SV` `SINK` `HB`). A device mesh (`device`): `names`, one per part, `type` one of `gv` `gvnc`
+  `cv` `meter` `fco` `aav` `ptrap` `fj`. Standing items: `tank` (`water` `septic` `grease`), `pump` (`pump`),
+  `manhole` (`mh`), the pump pad `concrete` (`pad`).
+- **ST17.** `FX_Wc`: two parts per WC and no more: the bowl (seat and lid in it) and its tank, the tank's underside above the
+  bowl's.
+
+## Checked spec words
+
+`scripts/model_names.py` checks these rows of Specs as it checks the names: they are the words a drawing stops
+without. `any` = at least one piece of that stage carries the words; a named row = every piece of that name does, with
+the keys under "also" on its data; `each` = every piece of that stage under that `element` carries those keys (a
+device mesh's `names`, `gangs`: one per device in it, in the order of the mesh's parts; a pipe's `od_m`, `system`,
+`size`), and with `always` the stage has at least one such piece. A type listed here belongs to its stage: the same `element` and `type` on a piece of
+another stage is a problem (the drawings would read two specs where the house has one), so a later stage gives its own
+pieces a type code of their own (a counter leg's paint is not `PC6`; a plinth's plaster is not `PL1`). `optional` =
+only a house that has it; `free` = any word. A second coat's pieces carry no `element`, so they are not counted twice.
+The words are read on the piece's data (the mesh or curve), where the export tools read them, never on the object. A
+ceiling board's `room` is the `<room>` of its name. Only a floor tile's name starts `TL_FL`: its bed's does not
+(`TL_BedFL<n>` or `TL_Bed_FL<n>`), nor the skirting's.
+A curve piece of ST01 to ST05 that carries an `element` is a bar: `rebar`, `ties`, `stirrups` or `mesh` (drawn on the
+structure sheets), or `anchor_bolt` or `dowel` (carried for the BOQ, not drawn). Another word there stops the check.
+
+| stage | name | element | type | also | need |
+|---|---|---|---|---|---|
+| ST06 | any | `masonry` | `WL` | `th` | always |
+| ST06 | any | `plaster` | `PL1` | `th` | always |
+| ST08 | `CL_<room>_Board` | `board` | `gyp` `mr` `smart` | `th` `room` | always |
+| ST08 | `CL_EAVE_Board` | `board` | `gyp` `mr` `smart` | `th` | always |
+| ST08 | any | `cline` | free | `th` | always |
+| ST08 | any | `rod` | free | `th` | always |
+| ST08 | any | `wool` | `CW` | `th` | optional |
+| ST09 | any | `paint` | `PR1` | `th` | always |
+| ST09 | any | `paint` | `PR2` | `th` | always |
+| ST09 | any | `paint` | `PR3` | `th` | optional |
+| ST10 | any | `paint` | `PC1` | `th` | always |
+| ST10 | any | `paint` | `PC2` | `th` | always |
+| ST10 | `PC_Ceil` | `paint` | `PC4` | `th` | always |
+| ST10 | any | `paint` | `PC6` | `th` | optional |
+| ST11 | `TL_FL<n>` | `tile` | `FL<n>` | `th` | always |
+| ST11 | `TL_P2` | `tile` | `P2` | `th` | always |
+| ST11 | any | `bed` | `FL<n>` | `th` | always |
+| ST11 | any | `bed` | `P2` | `th` | always |
+| ST11 | any | `skirt` | `skirt` | `th` | always |
+| ST12 | `EL_Lights` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_Switches` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_Sockets` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_SocketsWP` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_Outlets` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_LoadCentre` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_Heaters` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_Hood` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_TV` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_AC` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12 | `EL_Pump` | free | free | `names` `type` `gangs` `th` `count` | always |
+| ST12b | `CD_Boxes` | free | free | `names` `th` | always |
+| ST12b | each | `conduit` | free | `th` | always |
+| ST12b | each | `flex` | free | `th` `box` `light` `length` `switch` | always |
+| ST16 | each | `pipe` | free | `th` `od_m` `system` `size` | always |
+| ST16 | each | `device` | free | `names` `type` `th` | always |
+| ST16 | each | `fitting` | free | `type` `th` | always |
+| ST16 | each | `tank` | free | `type` `th` | always |
+| ST16 | each | `pump` | free | `type` `th` | always |
+| ST16 | each | `manhole` | free | `type` `th` | always |
+| ST16 | each | `concrete` | free | `type` `th` | always |
+| ST17 | each | `fixture` | free | `type` `th` | always |
