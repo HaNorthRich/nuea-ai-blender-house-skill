@@ -29,7 +29,12 @@ Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia
   - Rafter undersides pass through the perimeter wall plate's outer top edge.
   - Each plane in (u along the eave, v up the slope) spans u ∈ [v cos θ, L − v cos θ], v ≤ D / cos θ, where D is
     half the short eave span. Hips at 45° in plan; ridge = long − short eave length (E42 1.50 m, over the A2-E2
-    plate, which carries the 2 king posts).
+    plate, which carries the 2 king posts). A wall plate under both king posts is that house's plan, not a
+    rule: look at what stands under each ridge end, and where no plate does, add a member to carry the post and
+    write it in the spec for the engineer (N02: a 2C beam between two wall lines). The ridge runs along the longer
+    eave side, x or y: derive it, and run the cutting rules in this house's direction before trusting them. Two
+    hips meet at each ridge end: mitre both on the ridge end's vertical plane; coping one into the other eats the
+    second hip's end.
   - Roof surface = the lowest of the 4 planes.
   - Hips/ridge: top corners on the planes.
   - **The 2C hip is deeper than the plane is high over the plate corner (1.2 cm clash): seat it on the plate

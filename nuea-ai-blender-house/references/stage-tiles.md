@@ -6,7 +6,9 @@ Read when modelling floor or wall tiles, steps, waterproofing or skirting.
 
 ## ปูกระเบื้อง (ST11, spec 29 ต.ค.; `examples/e42/scripts/e42_tiles.py`)
 
-- **Ask first:**
+- **Ask first** (the tile heights, the splash band, the shower zone and the door products were asked in the
+  ใบสเปกบ้าน, because ST06 and ST09 already built on them: confirm them here; a front stair or porch floor that the
+  house's outside list gives to ST19 is not built in this stage):
   - tile or SPC 6 mm;
   - sizes per room, and bath wall tile size;
   - porch tile;
@@ -31,7 +33,8 @@ Read when modelling floor or wall tiles, steps, waterproofing or skirting.
   - Sample the tiled walls every 5 cm: no point bare.
   - Wall tiles reach the ceiling.
   - Finishes never inside concrete (the old ledge shows here).
-  - Skirting = outlines − doors − counter.
+  - Skirting is this stage's (the contract's `skirt` row), but it is not laid from room outlines: follow
+    "Skirting" in `stage-sanitary.md`, the one rule, with its corners and its check.
 
 ## Room seeds
 

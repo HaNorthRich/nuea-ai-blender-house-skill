@@ -20,6 +20,7 @@ Read when modelling lights, switches, sockets, the consumer unit, conduit, wire 
   - A bedroom: 4 lamps at the four corners (2 × 2 at the quarter points), never a row of 3.
   - A long hall joining the living room and the kitchen: pairs like the porch's, from the living room to the kitchen (E42: 4 rows × 2). Rows 1–2 on the living-room switch, rows 3–4 on the kitchen switch.
   - The bath and the porch: a pair.
+  - A kitchen has no pattern here: size it with the lumen formula for its target when the ใบสเปกบ้าน is written, not from a pair (N02: 2 lamps gave 138 of 300 lx and the user went to 4).
   - The living-room and porch switches side by side on one side (E42: one 2-gang plate).
   - Then `scripts/lighting_check.py` checks every zone (`E = N × lm × UF × MF / A`, zones on the model's room rectangles and ceiling heights). It writes the record into the .blend as text `NUEA_LIGHTING`, which nuea-ai-draftcad draws E-28's table from. Each lamp sits in one zone or is a listed extra.
   - A zone below its target is reported, never silently fixed: ask the user. E42's kitchen reached 213 of 300 lx with the stronger lamp the user chose (PHILIPS Meson 175 20W, 1,500 lm, Signify datasheet).
@@ -210,3 +211,9 @@ A designer's table of pieces (sharp 3D paths between nodes), every corner fillet
   - Build a base once with `build_all.py` and its output set to `<scratchpad>/base.blend` (`E42_OUT` in the example's `build_all.py`).
   - Then each iteration runs only `build_elec(); build_conduit()` on it (≈ 30 s).
   - Look with a Workbench top render: an ortho camera whose clip start cuts at the void.
+
+## Earth rod
+
+- The earth rod and its pit are this stage's (ST12), placed from the meter side and the rod's place in the
+  ใบสเปกบ้าน. Outside, it must clear what ST16 will bury: check its place against the route table's water main and
+  the tank pads (N02's first place hit the main).

@@ -7,7 +7,8 @@ Read when modelling primer or paint coats, or counting buckets.
 ## ทาสีรองพื้น (ST09, spec 29 ต.ค.; `examples/e42/scripts/e42_paint.py`)
 
 - Products: walls inside and out JOTUN Jotaplast Primer 18 L; ceilings (gypsum + Smartboard) JOTUN Essence
-  Easy Ceiling 18 L; fascia primed too (product not given: ask).
+  Easy Ceiling 18 L; fascia primed too (product not given: ask). Coverage per coat comes from each
+  product's TDS: look it up and cite it in the spec; this page gives none for the primer.
 - **Quantities follow the contractor's formula, not the paint seen:**
   - Wall primer = พื้นที่ผนังฉาบเรียบรวมทุกชั้น, the ST06 plaster take-off. The user corrected an area ÷ 87.5 at
     first.
@@ -30,8 +31,9 @@ Read when modelling primer or paint coats, or counting buckets.
 ## ทาสีจริงรอบที่ 1 (ST10, spec 29 ต.ค.; E42 `build_finish` in `e42_paint.py`)
 
 - **Paints:**
-  - Walls inside and out: JOTUN Jotashield Antifade Colours, semi-gloss. The sheet says it is for inside and
-    out, on cement, fibre cement and gypsum: 28 m² / gal a coat, 2 coats, 2.5 gal buckets.
+  - Walls: one job's sheet gave JOTUN Jotashield Antifade Colours, semi-gloss, for inside and out, but the maker's
+    TDS says exterior only ("Jotun" below). Ask the interior and the exterior paint separately. Jotashield's
+    figures, on cement, fibre cement and gypsum: 28 m² / gal a coat, 2 coats, 2.5 gal buckets.
   - Inside ceilings: Essence Easy Ceiling, 2 coats.
   - Outside ceilings and the fascia: Jotashield white, the ceilings' colour.
 - **Buckets: painted area ÷ (m² / gal × gal ÷ 2 coats)**, the user's formula. His TOA example is ÷ 43.75; Jotashield

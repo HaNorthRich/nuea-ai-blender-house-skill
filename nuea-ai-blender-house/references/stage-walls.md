@@ -6,7 +6,10 @@ Read when modelling walls, plaster, beads, openings or the wall plate.
 
 ## ผนังและอะเส (ST06, spec 29 ต.ค.; `examples/e42/scripts/e42_walls.py`, its own file — e42_struct was past 800 lines)
 
-- **Ask the wall spec every house**: brick type and size, lintel product, tie columns. E42: 3-hole clay brick
+- **Ask the wall spec every house**: brick type and size, lintel product, tie columns, and the door
+  and window products: their rough openings size the brick openings of this stage (`stage-openings.md`), and the
+  layout's opening sizes are finished sizes with no product behind them (N02 fixed the doors at ST14 and rebuilt
+  ST06–ST13). E42: 3-hole clay brick
   6 × 10 × 20 cm laid 6 cm thick, 1 cm joints → 1/(0.21 × 0.11) = 43.3 bricks/m² + 5 % breakage; walls from the
   slab top over the beams up to the wall plate (3.03 m).
 - Lintels are prefab ladder reinforcement in the bed joints (SHP 4 mm × 30 m rolls), not concrete: over every
@@ -28,7 +31,8 @@ Read when modelling walls, plaster, beads, openings or the wall plate.
   (vol + void) / t. Check: Σ void = Σ bead volume (every bead fully inside plaster) and, read from the model since
   void is a build-time number, every bead leg still touches plaster; corners are found on plaster + beads (cut
   plaster alone shows false notch corners).
-- Wall plate: one continuous run per grid line (collinear beam lines merged), centred on the column cap plates,
+- Wall plate: one continuous run per grid line (collinear beam lines merged), centred on the column cap plates (with the exterior wall flush to the column's outer face, a plate centred on the
+  column stands inside the brick face by half the difference: write where it sits in the spec),
   at junctions one line runs through; runs longer than the 6 m stock are cut and welded — report the weld count.
   E42 changed to 2C (lipped C 100×50×20×2.3 toe to toe = 100 × 100 box, 2 × 4.06 kg/m): count channels × 2.
 - **Steel sections to the real profile** (spec 29 ต.ค., "แบบเป๊ะๆ"): `scripts/steel_sections.py` — `lipped_c(h, b,

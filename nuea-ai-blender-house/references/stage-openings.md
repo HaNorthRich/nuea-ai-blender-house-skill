@@ -33,7 +33,9 @@ Read when modelling door sets, aluminium windows or doors, glass or screens.
   door head between its jambs or a divider.
 - Turn each leaf on its real pin up to its stop, with the lever tip, and test the frame too. A pin at the leaf corner lets
   a door pass 170° through its own jamb. A butt hinge pin stands proud of the frame.
-- The stop must be reached first: a short stop lets the lever hit the wall.
+- The stop must be reached first: a short stop lets the lever hit the wall. It stands outside the leaf's sweep and
+  meets the leaf only at the open angle: check that on the swept leaf (no overlap at any smaller angle, contact at
+  the stop angle), not with the formula that placed it.
 - Bound glass on all six sides and tie each pane to its sash plane; for an arch use the arch limit.
 - `drop_piece` removes the last piece appended: name the mutation after that piece.
 

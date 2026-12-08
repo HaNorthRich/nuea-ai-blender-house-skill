@@ -105,3 +105,12 @@ Read before the first stage of a construction (take-off) model, and again when a
   and runs each stage's selfcheck. A hidden dependency on the old file shows up there, not in the working .blend:
   a skill script read from a fixed home path, or a test that expects the massing model's collections.
 
+## Measures that later stages do not break
+
+- A measuring ray or probe names the collections it may hit; it never takes whatever is in the way. Later stages
+  put films, tiles, fixtures and counters in front of what an earlier stage measured (N02: primer films stopped the
+  ceiling stage's rays, a counter top and a WC stopped two floor-level probes, and each earlier module was patched
+  after the fact). Filter by stage collection, not by a spec key: a second paint coat carries no `element`.
+- A value another stage will build on (a clearance, a level, a face) is measured from what exists at that stage
+  and names the later layer it leaves room for (N02: face plates set 0.5 mm off coat 1 sank into coat 2, which
+  stands 0.8 mm off it).

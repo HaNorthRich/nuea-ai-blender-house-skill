@@ -26,7 +26,7 @@ filled them (stage-sanitary.md). Check an earlier stage before calling a line a 
 | BOQ line | Stage / object | SS-02 |
 |---|---|---|
 | พื้น F1–F7 · ปรับพื้น · ปูนกาว ยาแนว | ST11 | done |
-| บัวขอบพื้น (ม.) | ST18: every painted wall foot at the house floor (stops by itself at doors, tile, counters) | 64.79 ม. (type assumed) |
+| บัวขอบพื้น (ม.) | ST11 (the contract's `skirt`): every painted wall foot at the house floor (stops by itself at doors, tile, counters) | 64.79 ม. (type assumed) |
 | ผนังก่ออิฐ · ฉาบ · กระเบื้องผนัง · เซี้ยม · เสาเอ็นทับหลัง · อิฐ ปูน ทราย | ST06, ST11 | done |
 | สกิมโค้ท | only if A-02 asks | not in SS-02 A-02 |
 | ฝ้า C1–C3 | ST08 | done |

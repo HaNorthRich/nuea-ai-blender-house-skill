@@ -15,7 +15,10 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
   twice). Keep the beam lines (grid pairs + top level) in the script from this stage on.
 - Starter bars stand where the column above needs them (E42 column 0.15, cover 2.5 cm), the stub ties wrap them
   tight, so a 0.20 stub gets 5 cm cover; assert it is ≥ 4 cm (in soil). L-foot 0.20 on the mat's top layer, top =
-  highest beam top + lap 0.60 (50d). Ties RB6 @ 0.15: first/last 5 cm from the stub ends, count rounded up so the
+  highest beam top + lap 0.60 (50d). Lapped starters or one-piece bars is the house's choice: ask it before
+  ST02. With a lap, the starters stop here (a column of another section than its stub, a steel post on a base
+  plate, or the user's preference). With one piece, the column bars run from the L-foot to the column top with no
+  lap and are set at ST02 (see ST05 below). A choice made only at ST05 rebuilds ST02. Ties RB6 @ 0.15: first/last 5 cm from the stub ends, count rounded up so the
   spacing never exceeds s, 135° hooks 75 mm (เชียงใหม่ is a seismic zone). Stubs of equal height and bar top share
   data, named by levels in cm (`P1_H119_T219_Conc`); never a `.` in a data name (it reads as a Blender duplicate).
 
@@ -34,9 +37,16 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
   4 mm @0.20×0.20 (the user), slab 7 cm out to the beams' outer faces; tiles 3 cm go with the finishes. **Bathrooms
   10 cm lower** (the user): the bath is its own zone between the beam faces (fill and slab 10 cm lower, beams stay),
   listed after the house zone and cut out of it. A wet-room drop is easy to forget — ask if the plan doesn't say.
+  Where this differs from `stage-tiles.md` "Bath floor drop" (the user, 27 Nov 69), that later rule wins: the beams
+  stay at the house's level with a ledge on the bath side, and the bath floor is an S1 slab cast on the ledges with
+  its own bars. A drop cut only between the beam faces leaves a concrete shelf round the room that the tiles then
+  show, and too little depth for the shower drop (N02: 1 cm where 2 cm was asked). The ledge is cast with the
+  beams, so size the drop from the tile build-up and the shower drop before ST03.
   - Mesh cover is held against the zone's true outline (zone minus the outside grown by the cover), so an L-shaped
     slab or a hole keeps 5 cm at a step or a bath edge; per-rect insetting put a wire 2 mm from the porch step.
-    House and porch meshes stop at the 5 cm step (the user: no lap, no dowels).
+    House and porch meshes stop at the 5 cm step (the user: no lap, no dowels). That was one house's answer: ask whether the porch slab
+    is tied to the house beam (dowels, lapped mesh) or free. Dowels drilled into a cast beam: check each hole against
+    the beam's top bars and its concrete cover before the stage closes.
   - Formwork: a face cast against concrete of an earlier stage needs no form either (bath and porch slabs against
     the beams); the house slab's edge round the bath and over the porch step does.
   - Cutters read back from meshes are float32 (beam top 0.34999999): round them to 5 dp before cutting, or the fill
@@ -52,7 +62,9 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
     5.033 m → one per 10 m stock (52 bars); bend 0.06 → 4.993 m → two per stock bar (the user chose it).
   - Ties run from the stub top through the ground-beam joint up to the plate (the user: count them through the joint).
   - Cast order is columns before the slab on ground: the slab is cut round the columns, its edges there need no
-    form, the columns keep full-height formwork (`STAGES` order ≠ stage numbers).
+    form, the columns keep full-height formwork (`STAGES` order ≠ stage numbers). So the columns of every zone, the porch and
+    the carport included, are decided before ST04 (ใบสเปกบ้าน): a slab cut round a column that ST05 then drops is
+    built twice.
   - A 6 mm plate at z ≈ 3 m: float32 gives ~3e-5 of its thickness — check plates by count and a looser volume.
   - Beams that lose columns get heavier at once: E42 A1–E1 / A2–E2 at 4.50 m with secondary reactions needed GB4
     0.20 × 0.50 (2 + 2 continuous + 2 specials per place); per-line types in `BEAM_TYPES` / `LINE_TYPE`, the stubs
@@ -95,7 +107,8 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
     compression face (top at mid-span, bottom at the support). The user: put special bars on the tension side —
     bottom at mid-span, top over the columns. Lengths when the drawing gives none (the user): bottom 0.8 L centred,
     top L/4 from each column centre into every adjacent span, hooked into the joint at a line end (L =
-    column-centre span). GB1 = 2 + 2 continuous + those two specials. GB2/GB3 mix labels the same way and are not
+    column-centre span). A joint where a beam only rests on this one (คานฝาก) is a point load, not a
+    support: no top specials there, and the bottom bars and the lean concrete run through it. GB1 = 2 + 2 continuous + those two specials. GB2/GB3 mix labels the same way and are not
     confirmed: a line that needs more than GB1 is reported, not guessed.
   - The floor type moves the answer: E42 with a 10 cm slab carried by the beams → GB1 ×2, GB2 ×7, GB3 ×1; slab on
     ground (built) → every line GB1 (walls 180 × 2.60 m + self-weight: M ≤ 742 kg·m).

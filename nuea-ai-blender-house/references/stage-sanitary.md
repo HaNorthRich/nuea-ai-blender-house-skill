@@ -1,4 +1,4 @@
-# ST16–ST18 sanitary pipes, sanitary ware, counters, and the BOQ leftovers
+# ST03b, ST03c, ST16–ST18: termite pipes, rough-in before the floor, sanitary pipes, sanitary ware, counters, and the BOQ leftovers
 
 *SS-02's code is not in this repo; its file names (`ss02_*.py`) are from that job.*
 
@@ -49,6 +49,9 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
   ≥ 0.10 m): put each valve on its own straight between joints, e.g. the tank's inlet valve on the level leg into the tank,
   not on the riser rising from the bypass's tee.
 - **A tee is a vertex of the run it joins.** Split the main at every branch point, or the read-back sees a pipe end on another pipe's middle.
+- **Ask the cold-water route, never pick it (ใบสเปกบ้าน):** over the ceiling with drops in the walls (the next
+  bullet), or under the floor: a buried run inside the house footprint with a riser at each fixture, up through the
+  floor on the chase line of its wall. Either way the pipes that pass under or through concrete are laid at ST03c.
 - **Bath supply over the ceiling, drops in the wall.**
   - Run a header in the void above the bath ceilings, over the ceiling insulation, which reaches 3.306 on SS-02.
   - Keep the header and its drops off the downlights and their flexes: at the ceiling they share one height. On E42 (28 Nov) the riser stays north of window W4, and the pipe runs south under the eave to the line mirrored about W4 (y 3.207) before it goes in. On the window's north side, the header and the shower's branch crossed bath lamp 1 and its flex.
@@ -62,6 +65,52 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
   - Its top clears every roof point within 0.5 m by 0.15. Ray-cast a 5 cm grid on the roof; vertex maxima under-read.
   - Nothing may be above it.
 - **Valves and parts:** gate valves and check valves where the water plan draws them, a P-trap at each basin/sink riser top, an AAV over it under the counter, an FCO at the soil corner up to grade, a flexible joint where each soil line leaves the house line.
+
+## Rough-in before the floor (ST03c)
+
+On site the pipes that end up under or inside concrete are laid after the ground beams and before the floor, and wait
+there capped; the sanitary stage only connects to them (the user, 8 Dec 69). The model does the same in
+`<PROJ> ST03c Rough-in`, after ST03 (and ST03b) and before ST04.
+
+- **Needs first (ใบสเปกบ้าน):** the cold-water route, where every fixture and outlet stands, the bath floor and shower
+  levels, the side the tanks and the public drain are on. A fixture that moves after this stage moves its riser: say
+  so when the user changes one.
+- **The route table comes first, at ST03's spec step.** Drain levels run from the public outlet upstream ("Route
+  and level"), so draft the whole network then, graded at least to every beam crossing: the tank, trap and manhole
+  levels are settled there though ST16 builds them. Write the table in `FACTS.md` (`## Route table`): ST03 (the
+  sleeves), ST03c and ST16 build from it, and the checks compare the model with it as the written spec, not with a
+  builder's own list.
+- **Beams first.** A buried run passes under the ground beams ("Route and level"). Where the levels force a pipe
+  through a ground beam, that is a sleeve one size up, cast with the beam: so the beam crossings of the route table
+  (the termite leads' too) are settled at ST03's spec step, ST03 builds each sleeve as a mesh piece of its own
+  collection (never a curve: a curve in ST01–ST05 is read as a bar), checks it against the beam's bars and stirrups and writes it in its spec for the engineer. Never
+  through a stub or a footing. ST03c only checks that each crossing pipe runs in its sleeve.
+- **What it builds:**
+  - the soil and waste runs inside the house footprint, graded, with a riser under each WC, floor drain, basin, sink
+    and washing machine;
+  - with the under-floor water route, the cold-water runs and a riser at every fixture and outlet; with the
+    over-ceiling route, only the entry from the main and its riser;
+  - each riser ends as a capped stub at its fixture: a drain at the level of the slab top ST04 will build, water
+    0.30 over the finished floor on the chase line of its wall.
+- **Record each stub** on the collection's pipe meshes as `stubs`, a JSON string of `[code, system, x, y, z]`, with
+  the terminal codes of "Build" below plus `FD` floor drain, `WM` washing machine, `WH` water heater. ST04 (each
+  riser's hole) and ST06 (its chase) read the stubs from the route table, the one source; the `stubs` on the meshes
+  are the read-back the checks compare with it.
+- **Check:** no pipe inside a stub or a footing, and none inside a beam except in ST03's sleeve; no drain running uphill; every fixture
+  of the ใบสเปกบ้าน has its stubs (a WC: soil and water; a basin: waste and water) and no stub is without a fixture;
+  risers clear of the bath ledges and of the termite rings (pipe to pipe ≥ 1.5 cm).
+- **ST16 takes the pieces over.** The drawings and the BOQ read pipes from `<PROJ> ST16 Sanitary` only, one mesh per
+  system and size. In this order ST16: builds the complete networks there from the same route table, the
+  rough-in's segments included; proves the join against the route table's stubs (each is a node of ST16's network
+  at the same point, ≤ 1 mm, and size; none is left capped; every fixture's pipe starts at a stub or at the ceiling
+  header); writes `stubs` on its own meshes; then removes the `ST03c Rough-in` collection and its objects when the
+  file has them. The finished model carries each pipe once, under the contract's names.
+- **After ST16** ST03c's selfcheck and mutations have nothing to read and are skipped: move every rule of "Check"
+  above into ST16's check and suite, each with its mutation, in the same change. A rebuild from the first stage
+  builds ST03c in its place and ST16 removes it again; a stage rebuilt alone reads the route table, never the
+  collection.
+- The collection is the house's own: it is not in `model-names.md`, and `model_names.py` does not read it. Until ST16,
+  the probes and rays of the stages between must not stop on its risers: they name the collections they may hit.
 
 ## Structures
 
@@ -109,7 +158,9 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
 - **Into a structure:** a pipe may only enter at its own free end labelled with it, no deeper than the wall (manhole 0.10). An exemption measured from both ends of every segment silently exempted every short segment.
 - **Pipe to pipe:** surface gap ≥ 1.5 cm, except segments sharing a node. A short jog between two parallel runs can make neighbours 1.2 cm apart; lengthen the jog.
 - **Structures:**
-  - Site boundary first.
+  - Site boundary first. The boundary, the public drain's side and its level are the user's answers in the
+    ใบสเปกบ้าน; with none, stop and ask. Another house's plot line and drain level are not a default (N02 borrowed
+    them and laid the main 1.34 m off the wall).
   - Then the mesh-tree overlap with the house, and no two overlapping (except each on its pad).
   - Then symbols and sizes, on both axes for pits.
 - **Devices:** one per drawn place, ±1 cm, on its system's pipe (`DIM_SN_DEV_AT`).
@@ -141,13 +192,25 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
 
 - **Insulation:** check ST08 before calling it a gap. SS-02's ceilings already carried wool. "Foil under the battens" is a template line the drawings didn't ask for.
 - **Termite (A-02 piped system, no layout):**
+  - The system is the user's answer in the ใบสเปกบ้าน, asked before ST03: none, piped, soil treatment only, or
+    another, with its product. A piped system puts ST03b in the stage plan straight after ST03: ST03's session ends
+    by naming ST03b as the next stage, never ST04. A sleeve for a lead pipe through a beam is cast with the beam
+    at ST03.
   - Lay a ring in each crawl-space cell, from the cells' clear plans between beam faces. A slab outline includes the beam, and a ring there cuts the plinth.
   - The BOQ line is the area: the beam outline plus the porch.
   - Site order: the pipes go in after the ground beams and before the ground floor; the injection heads go on after the base plaster. So build the rings, their lead pipes and the area piece as their own stage `<PROJ> ST03b Termite Pipes`, after ST03 and before ST04. ST18 keeps the injection heads and reads each lead pipe's end from the pipes already laid.
   - At ST03b the fill, the sanitary pipes and the door aprons are not built yet. Take the ring level from the fill level ST04 will build, and let ST18's checks measure the rings against the finished house (the fill, the pipes of ST16, the aprons).
-- **Skirting:**
-  - Lay a strip on every bottom edge, at the house floor, of the last interior paint film. It then stops by itself at doors, tile and counters.
+- **Skirting** (a piece of ST11, the contract's `skirt` row, built there after the floor finish; its rule is kept
+  on this page, and ST18 only checks that the BOQ has its line):
+  - Lay a strip on every bottom edge, at the house floor, of the last interior paint film built so far (coat 1 at
+    ST11), standing off it by coat 2's film step so ST13's film does not sink into it. It then stops by itself at doors, tile and counters.
   - Check every painted foot along its length, and every strip on paint. A room-rect ray sweep false-alarmed through a protruding column.
+  - Corners and ends (N02, after the user's picture): an inside corner butts one strip against the other's face; an
+    outside corner (a column proud of the wall) runs one strip past to cover the other's end, so a column's short
+    returns get their strips too (never drop a piece for being short: the 5 cm sides are exactly those); a strip
+    stops flush at a door frame and at a counter's end, and never crosses an open side between two rooms.
+  - The check reads the wall feet from the model (the paint or plaster faces at floor level), not from the list of
+    room sides the builder laid along: built on that list, it passed five wrong runs.
 - **Flashing where a lean-to roof meets a wall:**
   - Use straight L pieces. Lift the lap over every crest under its whole footprint, and compare the lap to the crest at the same point.
   - The upstand goes on the outermost finish found by ray: no paint above the carport ceiling, so plaster there.

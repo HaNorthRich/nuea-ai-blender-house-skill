@@ -14,7 +14,8 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
   rafter's end.
 - Report numbers read from the model, never a typed table: a typed sum cannot show a board that moved.
 - Stop inside plaster at the ceiling, outside plaster to wall top. Update the ST06 quantities when this stage settles
-  the ceiling levels.
+  the ceiling levels. Better: the ceiling heights are in the ใบสเปกบ้าน before ST06, so ST06 plasters to them and this
+  stage changes nothing there (N02 left the plaster at wall-top height because changing it meant redoing ST06).
 - Adding a position rule shadows older mutations. Give each older rule a mutation that passes the new rule, then
   delete any total the new rule makes unreachable.
 
@@ -36,7 +37,10 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
 - **Layout that lands every board edge on a runner:**
   - Boards 2.40 along y over cross runners along x @ 0.40 (2.40 = 6 × 0.40).
   - Mains along y @ ≤ 0.80 over them.
-  - **Set out round the downlights** (the user, 28 Nov 2026): a lamp is never moved for a runner. Space the runners evenly; one that lands on a lamp moves off it by the least amount; if that breaks the spacing, step each line back to before the lamp it would cross. A step-back that would leave a sliver (≤ 2 cm) before the room edge splits the last stretch in two instead (E42's bath, 28 Nov). Read the lamp points from the electrical stage's table, which comes from the lumen calc.
+  - Those axes are one house's. The rule: mains run across the rafters over the room, so each main meets a rafter
+    every rafter spacing; the cross runners and the boards' long side turn with them. Read the rafter direction
+    over each room from ST07's steel, never from this page (N02's ridge ran the other way and every axis swapped).
+  - **Set out round the downlights** (the user, 28 Nov 2026): a lamp is never moved for a runner. So the lamp layout exists before this stage: it is in the ใบสเปกบ้าน, and ST12 puts the lamps where this stage read them (N02 set out the ceilings with no lamp layout and then moved lamps up to 12 cm off the frame). Space the runners evenly; one that lands on a lamp moves off it by the least amount; if that breaks the spacing, step each line back to before the lamp it would cross. A step-back that would leave a sliver (≤ 2 cm) before the room edge splits the last stretch in two instead (E42's bath, 28 Nov). Read the lamp points from the ใบสเปกบ้าน's lamp layout (sized there by the lumen formula; ST12 places the lamps from the same table).
   - In a bathroom, the mains also stay clear of the supply drops that run over the ceiling: the pipe's radius + the hanger spring's half + 1 cm. A hanger on a main there stands in the pipe.
   - A service hatch sits clear of every lamp (its self-check: no lamp under its opening or frame); E42's is back in the middle of the living room (the user's place) once the hall's lamp rows left it clear.
   - On a hip roof, the long-side rafters run along x every 1.00 m, so mains along y cross one every metre and the
@@ -45,16 +49,21 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
     crossing overhead and hang one at each crossing. Then fill gaps over 1.00 m, and ends over 0.75 m, with
     sideways hangers (≤ 0.5 m link, counted in the BOQ).
     - Allow the scan's 2 cm slack: 1.02 m between rafters set exactly 1.00 m apart is not a gap.
-    - A main within 0.30 m of a wall angle gets none (assumed; ask the user).
+    - A main within 0.30 m of a wall angle gets none (assumed; ask the user). A wall angle needs a wall: along an
+      open side (a living room and hall with no wall between them, a main that ends at a free-standing column)
+      there is none, so that main keeps its hangers and the 0.75 m end rule.
     - A ray from inside a wall hits the wall: no hanger can be found there.
 - **Room outlines come from the model:** ray-cast the plaster/column boxes from a seed point at ceiling height
-  (`_room_rect`). Columns proud of the wall are cut out of the boards by rectangle splitting (`_minus`).
+  (`_room_rect`). A seed ray assumes one closed rectangle: split a space that is not one (open plan, an L) into
+  rectangles along the missing wall's line first, and treat that line as an open side: no wall angle, no skirting,
+  boards and runners carried through. Columns proud of the wall are cut out of the boards by rectangle splitting (`_minus`).
   - An EXACT boolean over boards that abut edge to edge left cutter faces behind (a board 4.6 cm low). Do not
     boolean coincident pieces.
 - **Soffit:**
   - One trapezoid per eave, between the plaster face line and the fascia back, mitred 45° at the corners
     (`_clip`).
-  - A full 0.60 board at the wall, a cut strip at the fascia.
+  - A full 0.60 board at the wall, a cut strip at the fascia. An eave shallower than one board takes one cut
+    board and no joint runner.
   - Runners along the eave at the wall, at the 0.60 joint and at the fascia. At distance v from the fascia line
     the trapezoid spans u ∈ [v, L − v]; reversing that ran the wall runner into the next eave.
   - Cross pieces are cut in between those runners, on the same level on the boards' backs, under every board-end
