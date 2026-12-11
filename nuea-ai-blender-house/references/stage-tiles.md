@@ -4,7 +4,7 @@
 
 Read when modelling floor or wall tiles, steps, waterproofing or skirting.
 
-## ปูกระเบื้อง (ST11, spec 29 ต.ค.; `examples/e42/scripts/e42_tiles.py`)
+## ปูกระเบื้อง (ST11, spec 29 ต.ค.; `examples/na42/scripts/na42_tiles.py`)
 
 - **Ask first** (the tile heights, the splash band, the shower zone and the door products were asked in the
   ใบสเปกบ้าน, because ST06 and ST09 already built on them: confirm them here; a front stair or porch floor that the
@@ -38,7 +38,7 @@ Read when modelling floor or wall tiles, steps, waterproofing or skirting.
 
 ## Room seeds
 
-- **Seed points:** a room seed on a column grid line makes the rect scan stop at the column (E42 living room 14 cm short: ceiling, paint and floor all wrong). Seed between grid lines, and keep anything placed "at the room centre" (the hatch) at a fixed point.
+- **Seed points:** a room seed on a column grid line makes the rect scan stop at the column (NA-42 living room 14 cm short: ceiling, paint and floor all wrong). Seed between grid lines, and keep anything placed "at the room centre" (the hatch) at a fixed point.
 
 ## SS-02 (4 พ.ย.; `ss02_tiles.py`)
 

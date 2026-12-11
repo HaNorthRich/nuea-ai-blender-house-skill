@@ -15,7 +15,7 @@ import math
 
 RHO = 7850.0
 # lipped channels (h, b, lip, t mm): standard TIS 1228 / JIS G 3350 table kg/m — confirm each size on the shop page
-# before use (100×50×20×2.3 was on the E42 order)
+# before use (100×50×20×2.3 was on the NA42 order)
 TIS = {(75, 45, 15, 2.3): 3.25, (100, 50, 20, 2.3): 4.06, (125, 50, 20, 2.3): 4.51, (150, 50, 20, 2.3): 4.96,
        (100, 50, 20, 3.2): 5.50, (150, 65, 20, 3.2): 7.51}
 
@@ -50,7 +50,7 @@ def kg_m(poly):
 def prism(bm, poly, u0, u1, place):
     """Add the outline swept from u0 to u1 to bmesh bm as one closed solid; place(u, s, z) → world (x, y, z).
     poly is a strip (lipped_c: outer contour then inner back, poly[i] facing poly[-1-i]): each cap is the quads
-    between the two contours. (Triangulating the concave n-gon filled the channel's hollow, E42: caps 18 times
+    between the two contours. (Triangulating the concave n-gon filled the channel's hollow, NA42: caps 18 times
     the section.) Normals point out whatever the handedness of place."""
     import bmesh
     n = len(poly)

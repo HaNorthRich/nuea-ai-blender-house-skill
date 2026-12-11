@@ -4,7 +4,7 @@
 
 Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia.
 
-## โครงหลังคา (ST07, spec 29 ต.ค.; `examples/e42/scripts/e42_roof.py`)
+## โครงหลังคา (ST07, spec 29 ต.ค.; `examples/na42/scripts/na42_roof.py`)
 
 - **Ask every house:** the roof covering (CPAC or metal sheet) and the eave width. The user's standing values: hip
   roof (ปั้นหยา) **30° always**, eave usually **70 cm** (taken from the finished wall face — say so).
@@ -14,7 +14,7 @@ Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia
 - **CPAC:**
   - Battens: แปอะลูซิงค์ PROFAST 0.50 mm × 4 m, spaced as the CPAC manual says (p.7-9): first course 34 cm up from
     the eave, the top pair 8 cm apart across the ridge (Dry Tech; 4-6 cm with mortar), the courses between split
-    evenly at 32-34 cm (`_course_step`; E42 0.335). A fixed 0.32 with an odd last gap is wrong. Hat profile from the ไทวัสดุ drawing: 61 mm overall, 20 mm
+    evenly at 32-34 cm (`_course_step`; NA-42 0.335). A fixed 0.32 with an odd last gap is wrong. Hat profile from the ไทวัสดุ drawing: 61 mm overall, 20 mm
     top, 27 mm high, one side at 60° and one vertical. Joints lap ≥ 5 cm on a rafter (`joint`; the cut list adds
     it per joint).
   - Tiles: SCG ซีแพค สมูทคูล 33 × 42 cm (5.5 cm high: wave 3.0 + 2.5 thick; tile solidify offset +1 so the tiles
@@ -28,7 +28,7 @@ Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia
 - Geometry:
   - Rafter undersides pass through the perimeter wall plate's outer top edge.
   - Each plane in (u along the eave, v up the slope) spans u ∈ [v cos θ, L − v cos θ], v ≤ D / cos θ, where D is
-    half the short eave span. Hips at 45° in plan; ridge = long − short eave length (E42 1.50 m, over the A2-E2
+    half the short eave span. Hips at 45° in plan; ridge = long − short eave length (NA-42 1.50 m, over the A2-E2
     plate, which carries the 2 king posts). A wall plate under both king posts is that house's plan, not a
     rule: look at what stands under each ridge end, and where no plate does, add a member to carry the post and
     write it in the spec for the engineer (N02: a 2C beam between two wall lines). The ridge runs along the longer
@@ -60,7 +60,7 @@ Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia
   - End faces of every member = the drawn section.
   - Tiled area = plan inside the eave / cos θ.
   - Mutations: 8, all caught.
-- **CPAC trims** (spec 29 ต.ค.; `scripts/cpac_caps.py`, `examples/e42/scripts/e42_roof_trim.py`, CPAC installation
+- **CPAC trims** (spec 29 ต.ค.; `scripts/cpac_caps.py`, `examples/na42/scripts/na42_roof_trim.py`, CPAC installation
   manual Dec 2024 + catalogue p.4). The catalogue and manual print no cap sizes; the SCG dealer pages do (W×L×H
   cm): ครอบสันโค้ง 25×33×10 3.0 kg (3.3/m → 30.3 cm cover, 2.7 cm lap), ครอบโค้งหางมน 21×36×13, สามทาง
   37×41.5×14, สี่ทาง 36×36×14, ปิดจั่ว 22×33×22, ข้างปิดชาย 18×34.5×9.5 (ครอบข้าง: 3/m, size not published).
@@ -87,7 +87,7 @@ Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia
   corner with the nose folded shut, cap laps ≥ 20 cm, ridge cap over both hip caps. Screws: eave + end-lap purlins
   every rib, middle purlins centre + edge ribs (50 mm), ridge purlin + สะพานหนู every pan (16 mm), caps 5 mm in
   from the edge on every rib (22 mm). `selfcheck_metal` reads all of it back.
-- **ไม้เชิงชาย** (spec 29 ต.ค.; SCG synthetic-wood manual §4.1 p.12, fascia catalogue; `examples/e42/scripts/e42_fascia.py`).
+- **ไม้เชิงชาย** (spec 29 ต.ค.; SCG synthetic-wood manual §4.1 p.12, fascia catalogue; `examples/na42/scripts/na42_fascia.py`).
   It goes on after the frame and before the covering.
   - Plumb fascia ("จันทันดิ่ง"): rafter and hip ends cut plumb at the fascia back (`_plumb_cut`: bisect +
     `holes_fill`, both eave planes for a hip). Then เหล็กฉาก 5×5×0.23 cm welded to every rafter end (rafters
@@ -115,7 +115,7 @@ Read when modelling the roof steel, CPAC or metal-sheet covering, caps or fascia
     load ignored the mutation, and the test "missed".
   - Booleans on objects in an **excluded** collection are not evaluated: the cuts silently did nothing in a
     headless run. Link the object and cutters to the scene collection while evaluating (`_cope`).
-- **Read the section before taking E42's rafter rule** (SS-02 1 พ.ย.; `scripts/ss02_roof.py`): its A-09 has the rafter underside on the eave soffit at the eave line, so a rafter passes 0.27 m over the wall plate on a stub post. Measure the layers off the section's vectors. The E42 rule would have dropped the ridge 19 cm.
+- **Read the section before taking NA-42's rafter rule** (SS-02 1 พ.ย.; `scripts/ss02_roof.py`): its A-09 has the rafter underside on the eave soffit at the eave line, so a rafter passes 0.27 m over the wall plate on a stub post. Measure the layers off the section's vectors. The NA-42 rule would have dropped the ridge 19 cm.
 - **An L plan is six skeleton faces:** the wing's outer plane is the main roof's, so that hip does not exist. Roof height = min(planes, with max of the two planes at the valley).
 - **Without booleans:** cut each tube end on its own plane per vertex (`_cut_tube`). Faces stay closed and volume ÷ section still reads the centreline length.
 - **Scan steel pairs with a BVH on the outer skin drawn in 1.5 mm** (`check_roof_clash`): it found 4 real clashes that vertex rules missed, because a tube only has vertices at its ends.

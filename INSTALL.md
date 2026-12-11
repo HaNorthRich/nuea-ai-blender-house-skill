@@ -109,11 +109,11 @@ On Windows, register the path that `where uvx` prints (a `C:\…\uvx.exe` path) 
 
 ## 5. Proof that it works (offer it: about 2 minutes, no user input)
 
-Build the worked example house from an empty Blender, with every stage's selfcheck. `E42_OUT` saves the result in
-the user's home folder, where they can open it (Windows Git Bash: `E42_OUT="$(cygpath -m "$HOME")/e42_house.blend"`):
+Build the worked example house from an empty Blender, with every stage's selfcheck. `NA42_OUT` saves the result in
+the user's home folder, where they can open it (Windows Git Bash: `NA42_OUT="$(cygpath -m "$HOME")/na42_house.blend"`):
 
 ```bash
-E42_OUT="$HOME/e42_house.blend" "<BLENDER>" -b --factory-startup --python-exit-code 1 -P ~/.claude/skills/nuea-ai-blender-house/examples/e42/scripts/build_all.py
+NA42_OUT="$HOME/na42_house.blend" "<BLENDER>" -b --factory-startup --python-exit-code 1 -P ~/.claude/skills/nuea-ai-blender-house/examples/na42/scripts/build_all.py
 ```
 
 - **Check:** exit code 0, 12 stage lines from `ST00–ST05` to `ST17` each with `ok` and its quantities, a `contract`
@@ -130,7 +130,7 @@ these steps:
 2. Quit Claude Code (or Codex) completely and open it again: skills and MCP servers load when a session starts.
 3. In the new session, type `เช็กสถานะ Blender`. When the link works, Claude calls the Blender MCP tool
    `get_addon_status` and answers with the Blender version.
-4. If step 5 ran: open `~/e42_house.blend` in Blender to see the example house, built stage by stage.
+4. If step 5 ran: open `~/na42_house.blend` in Blender to see the example house, built stage by stage.
 5. Then try, for example: `ปั้น 3D บ้านจากแปลนนี้ใน Blender หลังคาปั้นหยา แล้ว render ภาพขาย 4 มุม` (with a plan
    attached), or `ปั้นตามลำดับก่อสร้าง เริ่มจากฐานราก ผมจะส่งสเปกให้ทีละขั้น`.
 

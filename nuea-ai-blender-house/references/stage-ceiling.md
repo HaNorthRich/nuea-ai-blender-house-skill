@@ -19,11 +19,11 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
 - Adding a position rule shadows older mutations. Give each older rule a mutation that passes the new rule, then
   delete any total the new rule makes unreachable.
 
-## ฝ้า (ST08, spec 29 ต.ค.; `examples/e42/scripts/e42_ceiling.py`, SCG Smartboard ceiling manual `ขั้นตอนการติดตั้งฝ้า.pdf`)
+## ฝ้า (ST08, spec 29 ต.ค.; `examples/na42/scripts/na42_ceiling.py`, SCG Smartboard ceiling manual `ขั้นตอนการติดตั้งฝ้า.pdf`)
 
 - **Ask every house:** board type and thickness, height from each floor, frame system, the bath board, and the
   soffit board and level.
-- **The user's E42 spec:**
+- **The user's NA-42 spec:**
   - Inside: gypsum 9 mm (1.20 × 2.40) at FL + 2.80 on a C-line grid.
   - Bath: moisture-resistant gypsum at the bath floor + 2.60. The bath floor is 10 cm down, so that is +2.95.
   - Eave soffit: Smartboard vented at the fascia level.
@@ -40,9 +40,9 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
   - Those axes are one house's. The rule: mains run across the rafters over the room, so each main meets a rafter
     every rafter spacing; the cross runners and the boards' long side turn with them. Read the rafter direction
     over each room from ST07's steel, never from this page (N02's ridge ran the other way and every axis swapped).
-  - **Set out round the downlights** (the user, 28 Nov 2026): a lamp is never moved for a runner. So the lamp layout exists before this stage: it is in the ใบสเปกบ้าน, and ST12 puts the lamps where this stage read them (N02 set out the ceilings with no lamp layout and then moved lamps up to 12 cm off the frame). Space the runners evenly; one that lands on a lamp moves off it by the least amount; if that breaks the spacing, step each line back to before the lamp it would cross. A step-back that would leave a sliver (≤ 2 cm) before the room edge splits the last stretch in two instead (E42's bath, 28 Nov). Read the lamp points from the ใบสเปกบ้าน's lamp layout (sized there by the lumen formula; ST12 places the lamps from the same table).
+  - **Set out round the downlights** (the user, 28 Nov 2026): a lamp is never moved for a runner. So the lamp layout exists before this stage: it is in the ใบสเปกบ้าน, and ST12 puts the lamps where this stage read them (N02 set out the ceilings with no lamp layout and then moved lamps up to 12 cm off the frame). Space the runners evenly; one that lands on a lamp moves off it by the least amount; if that breaks the spacing, step each line back to before the lamp it would cross. A step-back that would leave a sliver (≤ 2 cm) before the room edge splits the last stretch in two instead (NA-42's bath, 28 Nov). Read the lamp points from the ใบสเปกบ้าน's lamp layout (sized there by the lumen formula; ST12 places the lamps from the same table).
   - In a bathroom, the mains also stay clear of the supply drops that run over the ceiling: the pipe's radius + the hanger spring's half + 1 cm. A hanger on a main there stands in the pipe.
-  - A service hatch sits clear of every lamp (its self-check: no lamp under its opening or frame); E42's is back in the middle of the living room (the user's place) once the hall's lamp rows left it clear.
+  - A service hatch sits clear of every lamp (its self-check: no lamp under its opening or frame); NA-42's is back in the middle of the living room (the user's place) once the hall's lamp rows left it clear.
   - On a hip roof, the long-side rafters run along x every 1.00 m, so mains along y cross one every metre and the
     hangers find steel. Under a hip end the rafters run with the mains: shift the hanger sideways and count a link.
   - Hangers: scan each main every 2 cm (a rafter is 5 cm wide; 10 cm steps missed them) for the roof members
@@ -83,7 +83,7 @@ Read when modelling gypsum or Smartboard ceilings, soffits, frames and hangers.
   eave).
 - Put the old bug back as a mutation.
 - Mutations: 12 of 12 caught.
-- **The user's E42 products (29 ต.ค.):**
+- **The user's NA-42 products (29 ต.ค.):**
   - Eave soffit: SCG Smartboard "เซาะร่องระบายอากาศครึ่งแผ่น" 60 × 120 × 0.4, cement colour, 5.1 kg. Draw 3 real
     slots 3" apart in the fascia-side half (slot sizes are not printed: 25 cm slots, 5 cm bridges, 6 mm).
   - Porch (เฉลียง): Smartboard flat, joints filled smooth like the gypsum inside; the eave round it stays vented.

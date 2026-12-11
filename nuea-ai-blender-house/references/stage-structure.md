@@ -6,14 +6,14 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
 
 - Grid first: loose-edge lines at GL plus FONT labels with a yellow material (default grey text vanished on the grey
   viewport grid), all `hide_render`. Number = line along x, letter = line along y, point = `A1`.
-- **The input is the excavation level the user gives, not the footing bottom** (E42: dig to −1.50; the old model had the
+- **The input is the excavation level the user gives, not the footing bottom** (NA-42: dig to −1.50; the old model had the
   footing bottom at −1.20). Store it as `exc`, derive footing bottom = exc + sand + lean, and let every level above
   (stub height, starter length) follow. selfcheck: pit volume against GL − exc, every pit bottom at exc.
 - ตอม่อ (stub): footing top → the **lowest** ground-beam bottom over that grid point (a beam can pass over a point
-  mid-span, not only end there); the beam pour takes the joint. Where a lower beam meets (E42 porch beams top 0.39 vs
+  mid-span, not only end there); the beam pour takes the joint. Where a lower beam meets (NA-42 porch beams top 0.39 vs
   0.44 at A2, A3, B3) the stub stops under the lower one, or beam end and stub share 5 cm (the old model counted it
   twice). Keep the beam lines (grid pairs + top level) in the script from this stage on.
-- Starter bars stand where the column above needs them (E42 column 0.15, cover 2.5 cm), the stub ties wrap them
+- Starter bars stand where the column above needs them (NA-42 column 0.15, cover 2.5 cm), the stub ties wrap them
   tight, so a 0.20 stub gets 5 cm cover; assert it is ≥ 4 cm (in soil). L-foot 0.20 on the mat's top layer, top =
   highest beam top + lap 0.60 (50d). Lapped starters or one-piece bars is the house's choice: ask it before
   ST02. With a lap, the starters stop here (a column of another section than its stub, a steel post on a base
@@ -58,7 +58,7 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
   - Column and stub the same section (0.20 × 0.20); the column bars are **one piece** from the L-foot in the footing
     to the column top, set at the stub stage (no lap), cover 4 cm on both (the stub in soil sets it).
   - Column top: steel plate 160 × 160 × 6 mm, its top at the wall-plate underside; bars bent 90° under it like a
-    pinwheel (not crossed in an X), bend ≤ the gap to the next corner bar. Bend length is a cost lever: E42 bars
+    pinwheel (not crossed in an X), bend ≤ the gap to the next corner bar. Bend length is a cost lever: NA-42 bars
     5.033 m → one per 10 m stock (52 bars); bend 0.06 → 4.993 m → two per stock bar (the user chose it).
   - Ties run from the stub top through the ground-beam joint up to the plate (the user: count them through the joint).
   - Cast order is columns before the slab on ground: the slab is cut round the columns, its edges there need no
@@ -66,7 +66,7 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
     the carport included, are decided before ST04 (ใบสเปกบ้าน): a slab cut round a column that ST05 then drops is
     built twice.
   - A 6 mm plate at z ≈ 3 m: float32 gives ~3e-5 of its thickness — check plates by count and a looser volume.
-  - Beams that lose columns get heavier at once: E42 A1–E1 / A2–E2 at 4.50 m with secondary reactions needed GB4
+  - Beams that lose columns get heavier at once: NA-42 A1–E1 / A2–E2 at 4.50 m with secondary reactions needed GB4
     0.20 × 0.50 (2 + 2 continuous + 2 specials per place); per-line types in `BEAM_TYPES` / `LINE_TYPE`, the stubs
     under a deeper beam come out shorter by themselves. Still to check: the moment where the special bars stop
     (only the continuous bars there).
@@ -79,24 +79,24 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
   ring-beam bottom) + slab share. The engineer's coefficients (`slab_to_beams`: two-way when S/L ≥ 0.5, short edge
   wS/3, long edge wS/3·(3 − m²)/2) hold for a beam the full length of the panel edge only; a span between stubs
   along an edge takes `edge_load()` (45° strip → equal mid-span moment; full edge = the coefficients, the middle of
-  a long edge up to wS/2: a reviewer caught 8 % missing on E42 C2–D2). Roof load reaches the footings through the
+  a long edge up to wS/2: a reviewer caught 8 % missing on NA-42 C2–D2). Roof load reaches the footings through the
   columns, not the ground beams. Then `continuous()` over the stubs (every live-load pattern; outer ends at least
   wL²/16 hogging, ACI 6.5.2 beam cast with its column), and per line the first type whose tension bars pass
   `bars_ok` for M+ (bottom, mid-span) and M− (top, support); a shear failure gives no type. The runner asserts
   every wall and every panel edge lands on beam spans for its full length (a missed match would drop load
-  silently). Per-job runner: `examples/e42/scripts/e42_gb_design.py` (panels, walls, the type table).
+  silently). Per-job runner: `examples/na42/scripts/na42_gb_design.py` (panels, walls, the type table).
   - **Ask the user the floor type before modelling the ground beams, every house** (the user, 28 ต.ค.): พื้นหล่อในที่
     or แผ่นพื้นสำเร็จ. Cast in place = soil filled to the beam top, wire mesh 4 mm, slab 7 cm + tiles 3 cm, so beam
-    top = finished floor − 0.10 (E42 kept FL +0.45 → beams +0.35, porch +0.30; the old model's 0.44 was wrong) and
+    top = finished floor − 0.10 (NA-42 kept FL +0.45 → beams +0.35, porch +0.30; the old model's 0.44 was wrong) and
     the slab load goes to the soil, not the beams (`SLAB_ON_BEAMS = False`). Precast planks load the beams they
     bear on: ask the plank spec and span direction.
-  - **Columns at most 4.50 m centre to centre along a beam line** (the user, 28 ต.ค.: closer is wasteful — E42 dropped
+  - **Columns at most 4.50 m centre to centre along a beam line** (the user, 28 ต.ค.: closer is wasteful — NA-42 dropped
     B2, B3, C1, C2 with their footings and stubs). A beam whose end lost its column rests on another beam (คานฝาก):
     the joint stays (lean and trench under it too), the runner treats collinear beams joined there as one
     continuous beam and passes the secondary beam's reaction to the primary as a point load (`beam_loads`).
-    Check the primary right away: E42's 4.50 m spans with two secondary reactions went past what GB1 carries.
+    Check the primary right away: NA-42's 4.50 m spans with two secondary reactions went past what GB1 carries.
   - **Ask the roof steel spec every house** (the user, 29 ต.ค.): wall plate (อะเส) section, and later rafters,
-    purlins, ridge — E42 wall plate 100 × 50 × 2.3 mm tube on every wall/beam line.
+    purlins, ridge — NA-42 wall plate 100 × 50 × 2.3 mm tube on every wall/beam line.
   - **Every masonry wall line needs a ground beam under it** (the user). Check the walls in the live model (tall,
     thin meshes), not only the build script; the runner's wall assert stops on a wall without a beam.
   - Use d = h − the model's cover − stirrup − bar/2 (35.8 cm for 0.40 at 3 cm cover). The engineer's sheet uses
@@ -110,7 +110,7 @@ Read when modelling the structure below the walls, or choosing a ground-beam typ
     column-centre span). A joint where a beam only rests on this one (คานฝาก) is a point load, not a
     support: no top specials there, and the bottom bars and the lean concrete run through it. GB1 = 2 + 2 continuous + those two specials. GB2/GB3 mix labels the same way and are not
     confirmed: a line that needs more than GB1 is reported, not guessed.
-  - The floor type moves the answer: E42 with a 10 cm slab carried by the beams → GB1 ×2, GB2 ×7, GB3 ×1; slab on
+  - The floor type moves the answer: NA-42 with a 10 cm slab carried by the beams → GB1 ×2, GB2 ×7, GB3 ×1; slab on
     ground (built) → every line GB1 (walls 180 × 2.60 m + self-weight: M ≤ 742 kg·m).
   - Beam bottoms below GL (slab on ground lowers the beams): dig a trench under the lean (lean footprint, lean
     bottom → GL), give way where house and porch strips at other levels overlap in plan, count it net of the

@@ -7,8 +7,8 @@ description: >-
 # nuea.ai Blender House (Blender MCP)
 
 Distilled from real house jobs: hip-roof sales models with interiors and renders, an L-shaped two-roof house on a
-site plan, a house corrected to its site photos, a 42 m² house (E42) modelled stage by stage in construction
-order for quantity take-off (its full code is in `examples/e42/`), and a 95 m² single-storey house (SS-02) taken on to
+site plan, a house corrected to its site photos, a 42 m² house (NA-42) modelled stage by stage in construction
+order for quantity take-off (its full code is in `examples/na42/`), and a 95 m² single-storey house (SS-02) taken on to
 sanitary, fixtures, the BOQ extras and every conduit. Every gotcha below cost at least one render or rebuild
 round-trip. Reply in the user's language; code and object names in English.
 
@@ -25,12 +25,12 @@ Work in the live Blender MCP session itself: the session holds the scene, so kee
 | `scripts/export_sketchup.py` | exterior → GLB for SketchUp import (7c) |
 | `scripts/site_place.py` | finished house → plot of a site-plan .blend, headless: one excluded LIB collection + one collection-instance empty per plot (7d) |
 | `scripts/cpac_caps.py` | the 8 SCG CPAC trim pieces as solids (sizes from SCG dealer pages, 13 mm wall, `selftest()` against catalogue weights); `arch(fall=)` seats skirts on the tile fall; `junction()` = the three-/four-way as one shell (Workflow B) |
-| `scripts/steel_sections.py` | cold-formed steel to the real profile: `lipped_c` (inner radius = t), `box_tube` + `tube` (TIS 107 square tube), `strip` (thin formed sections such as hat battens, from the centreline), `prism` (closed sweep, quad caps), `frame` (place along any axis), `obb` + `obb_overlap` (clash test for sloped members), `TIS` kg/m + `selftest()` (Workflow B). `roof.py`'s `roof_frame` is solid boxes — fine for renders, not for take-off (use the E42 ST07 way) |
+| `scripts/steel_sections.py` | cold-formed steel to the real profile: `lipped_c` (inner radius = t), `box_tube` + `tube` (TIS 107 square tube), `strip` (thin formed sections such as hat battens, from the centreline), `prism` (closed sweep, quad caps), `frame` (place along any axis), `obb` + `obb_overlap` (clash test for sloped members), `TIS` kg/m + `selftest()` (Workflow B). `roof.py`'s `roof_frame` is solid boxes — fine for renders, not for take-off (use NA-42's ST07 way) |
 | `scripts/beam_wsd.py` | RC beam check by the engineer's WSD method (from a licensed engineer's calculation sheet): design criteria, slab → beam loads, continuous beams with live-load patterns, moment/minimum-steel/shear checks; `selftest()` reproduces the engineer's numbers (Workflow B) |
 | `scripts/checks.py` | `each(items, fn, what)`: run a check on every item and raise one error listing every failure with its [tag] (`CHECK_FIRST=1` stops at the first) — one run, every fault (Workflow B) |
 | `scripts/probe.py` | headless measuring in compact tables: `objects_in(lo, hi)` what is in a box of space, `parts(name)` an object's loose parts (ties, lintels), `near(p)` nearest surface of each object (Workflow B) |
 | `scripts/assets.py` | asset library: `sf_search` (CC0/CC-BY only), `sf_fetch` (download once into `~/3d-assets` + licence files), `place_asset` / `place_collection` (scaled, bottom-centre placement; also for Poly Haven model collections) |
-| `examples/e42/scripts/` | the construction model built stage by stage (Workflow B): `build_all.py` (the whole house from an empty Blender, every stage checked, ~2 min), `e42_load.py` (loads every module in build order, refuses a name defined twice; `SKILL_SCRIPTS` points at this skill's `scripts/`), `e42_struct.py` … `e42_units.py` one module per stage, `test_*.py` one mutation suite per stage — the reference implementation for every `references/stage-*.md` |
+| `examples/na42/scripts/` | the construction model built stage by stage (Workflow B): `build_all.py` (the whole house from an empty Blender, every stage checked, ~2 min), `na42_load.py` (loads every module in build order, refuses a name defined twice; `SKILL_SCRIPTS` points at this skill's `scripts/`), `na42_struct.py` … `na42_units.py` one module per stage, `test_*.py` one mutation suite per stage — the reference implementation for every `references/stage-*.md` |
 
 References (read when the pointer's condition holds):
 
@@ -398,7 +398,7 @@ Assets (6b) and landscape (6c): `references/visual-extras.md`.
   `Blender -b <file> -P scripts/render_cycles.py -- --cam <cam> --out <png> [--hide a,b] [--show c]`.
   On an Apple-silicon Mac (Metal GPU) 960x540 @128 samples took 6–8 s — real glass, GI and soft shadows for free compared
   with EEVEE's alpha-glass hack. Set `M_Glass` back to transmission 1.0 / alpha 1.0 for Cycles.
-- Cutaway sets (structure/foundation/rebar/roof steel, E42 27 ต.ค.): a per-job wrapper (your project's own script) that sets `hide_render` per
+- Cutaway sets (structure/foundation/rebar/roof steel, NA-42 27 ต.ค.): a per-job wrapper (your project's own script) that sets `hide_render` per
   preset, then `exec`s `render_cycles.py`. Hiding a whole collection: loop over
   `list(coll.all_objects)` — `all_objects` is rebuilt on each visibility change, so a live loop stopped after 2 objects
   and the walls, furniture and trees stayed in the structure shot. Put a soil plane just under the lean concrete
@@ -419,10 +419,10 @@ CAD drawings (7b), SketchUp (7c), a site plan (7d): `references/visual-extras.md
 ## Workflow B: construction model, stage by stage
 
 The model is the job site in miniature: every piece to its product's drawing, built in construction order, so what
-is read from it is what gets ordered (a take-off script measures it headless). Reference implementation: E42 บ้านทรงประหยัด 42 ตร.ม.
-(28–31 ต.ค. 69). In these pages "E42" means that example house (`examples/e42/`): its numbers are examples, not
+is read from it is what gets ordered (a take-off script measures it headless). Reference implementation: NA-42 บ้านทรงประหยัด 42 ตร.ม.
+(28–31 ต.ค. 69). In these pages "NA-42" means that example house (`examples/na42/`): its numbers are examples, not
 rules. To the user, in questions, reports and spec files, a value or method taken from it is cited as
-`อ้างอิงจาก nuea.ai`, never by the code E42, and it is offered for the user to accept, never applied as a default.
+`อ้างอิงจาก nuea.ai`, never by the code NA-42, and it is offered for the user to accept, never applied as a default.
 Read `references/working-economy.md` and `references/construction-method.md` before the first stage.
 
 **Hand-over to a BOQ.** The companion skill `nuea-ai-boq-takeoff` turns this model into a priced workbook. It reads
@@ -442,8 +442,8 @@ construction model meant for a drawing set uses the stage words and piece names 
 model's to mend, now, in the build code of the stage it names (re-run that stage's checks after). One that stops on
 something the model cannot change is a limit of the drawing skill: write its message and the G0 table into
 `<house>/out/รายงานถึง-nuea.ai.md` (no owner, place or deed in it) for the user to send to nuea.ai, and go on.
-Say that DraftCAD checks every sheet again at its own start (G3). The E42 example's stage modules were written before that page and name some
-collections and pieces their own way; its last step (`e42_contract.py`) gives the model the page's names. A new house
+Say that DraftCAD checks every sheet again at its own start (G3). The NA-42 example's stage modules were written before that page and name some
+collections and pieces their own way; its last step (`na42_contract.py`) gives the model the page's names. A new house
 writes the page's names from its first stage.
 
 **Cost control without losing detail** (SS-02 measured 3,139 turns and 1.7 B cache-read tokens in one session): one stage per

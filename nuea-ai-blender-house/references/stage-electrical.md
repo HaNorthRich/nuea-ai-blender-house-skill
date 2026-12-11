@@ -4,7 +4,7 @@
 
 Read when modelling lights, switches, sockets, the consumer unit, conduit, wire or the service main.
 
-## ไฟฟ้า + ดวงโคม (ST12, spec 30 ต.ค.; `examples/e42/scripts/e42_elec.py`)
+## ไฟฟ้า + ดวงโคม (ST12, spec 30 ต.ค.; `examples/na42/scripts/na42_elec.py`)
 
 - **Ask first:**
   - switch/socket grade (CHANG Y economy vs Panasonic Wide);
@@ -16,27 +16,27 @@ Read when modelling lights, switches, sockets, the consumer unit, conduit, wire 
   - Wire by load (the user): THW 1.5 lights, 2.5 sockets, 4 heater + AC, 16 main.
 - **Points from a table** placed against the rooms read from the model (faces x0/x1/y0/y1 + along; downlights by fractions).
   - Move downlights into the gap between the C-line runners. Read the runner lines from `CL_<room>_Runners`. The ceiling sets its runners out round the lamps first (stage-ceiling.md), so a lamp that clears them by the gap (1e-4 tolerance: float32 vertices) stays where the pattern put it.
-- **Lamps by room pattern, the lumen method only checks** (the user, 28 Nov 2026, E42 E-28):
+- **Lamps by room pattern, the lumen method only checks** (the user, 28 Nov 2026, NA-42 E-28):
   - A bedroom: 4 lamps at the four corners (2 × 2 at the quarter points), never a row of 3.
-  - A long hall joining the living room and the kitchen: pairs like the porch's, from the living room to the kitchen (E42: 4 rows × 2). Rows 1–2 on the living-room switch, rows 3–4 on the kitchen switch.
+  - A long hall joining the living room and the kitchen: pairs like the porch's, from the living room to the kitchen (NA-42: 4 rows × 2). Rows 1–2 on the living-room switch, rows 3–4 on the kitchen switch.
   - The bath and the porch: a pair.
   - A kitchen has no pattern here: size it with the lumen formula for its target when the ใบสเปกบ้าน is written, not from a pair (N02: 2 lamps gave 138 of 300 lx and the user went to 4).
-  - The living-room and porch switches side by side on one side (E42: one 2-gang plate).
+  - The living-room and porch switches side by side on one side (NA-42: one 2-gang plate).
   - Then `scripts/lighting_check.py` checks every zone (`E = N × lm × UF × MF / A`, zones on the model's room rectangles and ceiling heights). It writes the record into the .blend as text `NUEA_LIGHTING`, which nuea-ai-draftcad draws E-28's table from. Each lamp sits in one zone or is a listed extra.
-  - A zone below its target is reported, never silently fixed: ask the user. E42's kitchen reached 213 of 300 lx with the stronger lamp the user chose (PHILIPS Meson 175 20W, 1,500 lm, Signify datasheet).
+  - A zone below its target is reported, never silently fixed: ask the user. NA-42's kitchen reached 213 of 300 lx with the stronger lamp the user chose (PHILIPS Meson 175 20W, 1,500 lm, Signify datasheet).
   - A taller lamp (the Meson 175 stands 47 mm) raises the flex's approach over the ceiling: lamp height + flex radius + 1 cm.
-- **Power and communication points the user asked for on E-29 (28 Nov 2026, E42):**
+- **Power and communication points the user asked for on E-29 (28 Nov 2026, NA-42):**
   - A TV outlet in the living room on the TV wall beside its socket (kind `tv`, contract `EL_TV`). Its coax conduit is not routed yet: say so and ask where the antenna or ISP lead comes in.
   - A hood point over the hob at +2.10 (kind `hood`, contract `EL_Hood`) on the counter's circuit. A wall that has no straight run for the loop takes it on the side wall over the counter's end; ask the user.
   - The air conditioner's point gets its own contract object `EL_AC` (the blank plate on its 2×4), so the power plan shows it.
   - A water pump outside gets a weatherproof socket on the house's outer wall, on a TOP 4×4 surface box, its own 16 A circuit, hand-routed like the service main: out of the CU's back through the wall, up the outer face over the door heads, along under the soffit, down into its box (`_pump_run`). Its height is from the ground.
-  - Before moving a socket, check its loop has straight wall each side: E42's fridge socket could not move off the counter's socket (window W3 one side, the corner column the other), so the drawing sets the two symbols side by side.
+  - Before moving a socket, check its loop has straight wall each side: NA-42's fridge socket could not move off the counter's socket (window W3 one side, the corner column the other), so the drawing sets the two symbols side by side.
   - Wall devices on the finished face (on the tile face in the bath and the splash).
-- **Conduit = the user's rules, read back from the model** (E42 `e42_conduit.py` router + `e42_conduit_check.py` +
-  `e42_conduit_main.py`; spec `ST12_conduit_spec.md`, 30–31 ต.ค.). Lane rows, walk-order chains, CROSS points and
+- **Conduit = the user's rules, read back from the model** (NA-42 `na42_conduit.py` router + `na42_conduit_check.py` +
+  `na42_conduit_main.py`; spec `ST12_conduit_spec.md`, 30–31 ต.ค.). Lane rows, walk-order chains, CROSS points and
   "≤ 4 bends" were the rejected first design.
   - **The user's rules:**
-    - Conduits are clipped on the wall faces over the ceiling, stacked by height. Measure the bands first: E42 plaster band 3.29–3.45, steel wall plate 3.45–3.55.
+    - Conduits are clipped on the wall faces over the ceiling, stacked by height. Measure the bands first: NA-42 plaster band 3.29–3.45, steel wall plate 3.45–3.55.
     - No circuit runs back alongside itself.
     - Boxes sit on the wall, lid to the room, nothing in front of a lid. Real TOP 2×4 / 4×4 products, never entered through the lid.
     - Rigid PVC is bent, never mitred: r ≥ 102 (1/2") / 114 (3/4") / 146 (1") mm, ≤ 360° of bends between boxes.
@@ -49,16 +49,16 @@ Read when modelling lights, switches, sockets, the consumer unit, conduit, wire 
     - A 1" bend (146 mm) is wider than the 90 mm wall: it can't turn in a wall or chase. The user chose overhead with the drop down the outside wall into a TOP 4×4 there, straight through into the CU's back.
     - A loop needs straight wall ±LOOP (≈ 0.17 m at 114 mm) and must clear the tie of the nearest jamb. Corner columns chamfer the line about 0.28 m.
     - Loops on one run need ≥ 2·LOOP + 3 cm between them, unless they are linked in the wall at different heights.
-    - A switch at a room corner (E42 SW_Living, 27 cm from it) can't carry on: it must end its conduit.
+    - A switch at a room corner (NA-42 SW_Living, 27 cm from it) can't carry on: it must end its conduit.
     - Two flush boxes back to back in a 9 cm wall fill it: keep switches either side ≥ 1 box apart.
     - **Check every device position against the jamb ties and openings before routing.** A move of a few cm landed a switch on column D2, in the Bed1 doorway, or at a window sill.
-  - **When the band is full** (it was, at the E42 CU), the user's fixes in order:
+  - **When the band is full** (it was, at the NA-42 CU), the user's fixes in order:
     1. Two circuits share one conduit (fill ≤ 40 %, THW OD IEC 60227 max).
     2. Three share a 3/4". Bend every conduit at the largest radius so any size can take any route; book each conduit's own radius.
     3. Conduits that only pass a room ride the steel wall-plate band straight from the CU (`home_plate`).
     4. Pull boxes: a shared 4×4 on the plaster band (the run passes through each level). A run up on the plate never comes down to one: it gets its own 2×4 on the plate, booked full-height for that conduit only.
     - Keep downlight boxes off the CU's home-run zone and only on wall-parallel stretches. Pin a box to a face (`dl_face`) where the nearest wall is the wrong one.
-    - A downlight box only where its flex, in plan from the box to the fitting, keeps its radius + 3 cm off every ceiling hanger and clears every other downlight's body. Keep the room's lamp boxes a box + 10 cm apart: two lamps in line can project onto one wall spot. (E42's 21 lamps, 28 Nov: hangers and other lamps stood in straight flex paths.)
+    - A downlight box only where its flex, in plan from the box to the fitting, keeps its radius + 3 cm off every ceiling hanger and clears every other downlight's body. Keep the room's lamp boxes a box + 10 cm apart: two lamps in line can project onto one wall spot. (NA-42's 21 lamps, 28 Nov: hangers and other lamps stood in straight flex paths.)
     - A box beside a switch whose junction box lies between it and its lamp puts the flex in front of that lid: pin it to another face.
     - A climb onto or off the plate needs its straight up to the very end of its lead. The check sampled every 5 cm and missed a corner bend that started 4 mm past the last sample.
     - A light outside a wall (porch, eave): its box on the inside face, the flex straight through the brick (one hole).
@@ -131,7 +131,7 @@ Read when modelling lights, switches, sockets, the consumer unit, conduit, wire 
   - The planner books each box and its drop as height bands.
   - A room where routing finds no height, or whose pieces clash, keeps its devices looped (`CD["jb_off"]`).
   - Everything is routed again, then each room is retried.
-  - E42 result: Bed2 and the bath have boxes. The living room (9 devices, 5 home runs along its walls) and Bed1 (a
+  - NA-42 result: Bed2 and the bath have boxes. The living room (9 devices, 5 home runs along its walls) and Bed1 (a
     360° pull box there forced a detour) stay looped.
 - **The rooms that stay looped use their old clearances** (reach, downlight-box spacing, hub keep-off). Using the
   box clearances everywhere moved geometry in rooms that never got a box.
@@ -190,7 +190,7 @@ A designer's table of pieces (sharp 3D paths between nodes), every corner fillet
   - An "on the wall" limit needs its search reach longer than the limit. A 5 cm reach let a run 30 cm out pass.
   - Tell bends from straights by segment length (arcs sampled at 1.5 cm). The point-next-to-a-bend test let a slanting chase pass.
   - Synthetic cases with controls: an angled box entry, a run through a box, a lid blocked, running back alongside itself.
-- **Wire slack where a conductor ends or is spliced (15 cm), none where it passes a box unbroken (NEC 300.14).** E42's 30 cm at every piece end
+- **Wire slack where a conductor ends or is spliced (15 cm), none where it passes a box unbroken (NEC 300.14).** NA-42's 30 cm at every piece end
   over-counted 15–20 %.
 - **Outdoor and the lower carport roof (4 พ.ย.; the user: "วิเคราะห์และวางตำแหน่งให้เลย"):**
   - A carport roof below the house ceiling: cross the dividing wall with a chase down the room face and ONE bend through the brick into the
@@ -208,7 +208,7 @@ A designer's table of pieces (sharp 3D paths between nodes), every corner fillet
   - Give the checker its own table of which wall each hole goes through, or it only echoes the count the builder booked.
   - Tie an exception to the sample next to the hole, not to "this piece has a hole": the second form quietly relaxed every chase on the piece.
 - **Headless loop when the live Blender has another file open:**
-  - Build a base once with `build_all.py` and its output set to `<scratchpad>/base.blend` (`E42_OUT` in the example's `build_all.py`).
+  - Build a base once with `build_all.py` and its output set to `<scratchpad>/base.blend` (`NA42_OUT` in the example's `build_all.py`).
   - Then each iteration runs only `build_elec(); build_conduit()` on it (≈ 30 s).
   - Look with a Workbench top render: an ortho camera whose clip start cuts at the void.
 

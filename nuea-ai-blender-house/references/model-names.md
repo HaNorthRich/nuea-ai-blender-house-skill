@@ -210,7 +210,7 @@ what belongs to the house's face. A stage named `<PROJ> ST03b Termite Pipes` (pi
 hidden in those views, as `ST18 Extras` is apart from the door aprons.
 
 Opening codes (`UN_<code>_*`, the `<code>` before the first `_` of an opening's name): `D<n>` for every door,
-a sliding glass door too, and `W<n>` for every window; one code per size and make (E42's kitchen door is a `D2`, as the
+a sliding glass door too, and `W<n>` for every window; one code per size and make (NA-42's kitchen door is a `D2`, as the
 bedrooms'); the codes run D1, D2 … and W1, W2 … with no gap (the user, 28 Nov 2026; DraftCAD `openings_lib.check_codes`
 stops the door sheet otherwise).
 

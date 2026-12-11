@@ -19,7 +19,7 @@ Where the skill loads from:
 | asks to install | [INSTALL.md](INSTALL.md), every step in order: the user's request covers the skill and its steps, and INSTALL.md asks before other software or replacing an installed copy. Codex: its first lines give the Codex paths and commands |
 | has cloned the repo and not said what they want | ask whether they want the skill installed, and what they want to model |
 | asks to update | INSTALL.md step 3, the update path: the old copy is backed up, then replaced |
-| wants to see it work first | INSTALL.md step 5: builds the example house E42 headless, with no MCP and no user input. Not installed (Codex in this clone): use this clone's `nuea-ai-blender-house/` folder in place of the installed path |
+| wants to see it work first | INSTALL.md step 5: builds the example house NA-42 headless, with no MCP and no user input. Not installed (Codex in this clone): use this clone's `nuea-ai-blender-house/` folder in place of the installed path |
 | wants a house modelled | the skill, [SKILL.md](nuea-ai-blender-house/SKILL.md), once Blender is open with the MCP for Blender add-on's server started (INSTALL.md step 6) |
 | wants a BOQ from the model | the companion skill at https://github.com/HaNorthRich/nuea-ai-boq-takeoff-skill |
 

@@ -2,12 +2,12 @@
 
 Read when modelling door sets, aluminium windows or doors, glass or screens.
 
-## ประตู หน้าต่าง อลูมิเนียม (ST14, spec 31 ต.ค.; `examples/e42/scripts/e42_units.py`, spec `ST14_doors_windows_spec.md`)
+## ประตู หน้าต่าง อลูมิเนียม (ST14, spec 31 ต.ค.; `examples/na42/scripts/na42_units.py`, spec `ST14_doors_windows_spec.md`)
 
 - **Size openings from the product.** Use the maker's ระยะช่องปูน for doors. Aluminium is sold by its overall frame
   size (ขนาดรวมวงกบ), so clear = unit + 5 mm sealant each side and brick = clear + plaster. A brick opening of the
   nominal size leaves no room.
-- **Before modelling units, reconcile the model with the BOQ.** E42's model and BOQ named different door products;
+- **Before modelling units, reconcile the model with the BOQ.** NA-42's model and BOQ named different door products;
   ask the user which one.
 - **Widening an opening breaks whatever was hard-coded to the old size.**
   - Front steps span, and the porch tile grid centred on the door, left a 2 mm sliver.

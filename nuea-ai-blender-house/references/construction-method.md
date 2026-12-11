@@ -13,17 +13,17 @@ Read before the first stage of a construction (take-off) model, and again when a
   WIRE, `hide_render`, take-off only), `_Sand`, `_Lean`, `_Conc`, `_Rebar`. Equal elements share mesh/curve data
   (a type is defined once; later one SketchUp component). The spec sits on the **data** as custom props (`element`,
   `th` = Thai BOQ label, `type`, `grade`, `bar`, `dia_mm`, `spacing`). Measuring code reads those props, never
-  hand-typed lengths (the old `e42_boq.py` typed wall lengths).
+  hand-typed lengths (the old `na42_boq.py` typed wall lengths).
 - Rebar = curve, one POLY spline per bar on its centreline, sharp bends, round bevel d/2 with fill caps; length =
   sum of segments. Assert the hooks fit: bottom cover + 2d + hook ≤ T − top cover.
 - Solids = `bmesh.ops.create_cube` with its vertices moved (closed, outward normals), scale 1. The measurer asserts
   scale 1 and `matrix_world.determinant() > 0` (a mirrored object measures negative).
 - Rows per (element, type), so two footing sizes never mix. Pits 0.30 m wider than a 1.00 m footing on a 1.50 m grid
-  overlap (E42: 5 pairs counted twice otherwise): net excavation = union of the pit boxes, reported as a trench.
+  overlap (NA-42: 5 pairs counted twice otherwise): net excavation = union of the pit boxes, reported as a trench.
 - Meshes made of several disjoint boxes: 8 vertices per box in creation order, read back by chunks with a volume
   check. Formwork = vertical faces minus faces poured against other concrete of the stage: a formwork mismatch then
   also catches a beam slid into a joint or a joint lifted off its stub.
-- Rebar count = first-fit decreasing with offcuts reused, not one stock bar per length group (E42 footing 23 → 22,
+- Rebar count = first-fit decreasing with offcuts reused, not one stock bar per length group (NA-42 footing 23 → 22,
   ground beams 27 → 22 bars).
 - Backfill = union of everything dug (pits + trenches) − solids inside it; cross-check by box subtraction
   (inclusion–exclusion breaks once a trench crosses two overlapping pits). Report the soil left over: the slab
@@ -75,19 +75,19 @@ Read before the first stage of a construction (take-off) model, and again when a
 
 ## Report and look
 
-- Read the cut list against 10 m stock: a length just over 10/4 = 2.50, 3.33 or 5.00 m wastes a bar's tail (E42
+- Read the cut list against 10 m stock: a length just over 10/4 = 2.50, 3.33 or 5.00 m wastes a bar's tail (NA-42
   starters 2.535 m → 3 per bar, 17 bars; 2.50 m → 4 per bar, 13). Tell the user and let them choose.
 - Report per stage in Thai: ready-mix rounded up to 0.5 m³, formwork = vertical face area, rebar as cut lengths →
   number of 10 m bars.
 - SketchUp export waits until the modelling skill is finished (the user, 28 ต.ค.).
-  that reads the mutated constant passes the wrong model (7 of 13 "missed" on the first E42 run).
+  that reads the mutated constant passes the wrong model (7 of 13 "missed" on the first NA-42 run).
 - **Look at it:** structure shot with tiles hidden, close-up of a member end, then tiles + caps, then the other
   covering. The `look` tool's `angles` mode with a small distance clips inside the geometry; set the viewport's
   `region_3d` (location, rotation, distance) and use `mode="viewport"` instead.
 
 ## Modules, loader, tests (31 ต.ค.)
 
-- **One loader in the project** (`scripts/e42_load.py`): the module list in build order and `E42_UPTO` to stop early.
+- **One loader in the project** (`scripts/na42_load.py`): the module list in build order and `NA42_UPTO` to stop early.
   It refuses a function or class defined twice across `house_helpers` and the modules: the conduit's `_arc`
   shadowed the helpers' `_arc` and broke `build_walls` in the full namespace.
 - **Tests live in the project and load through it,** with the path taken from `bpy.data.filepath`. A loader path in

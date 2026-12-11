@@ -4,12 +4,12 @@
 
 Read when modelling walls, plaster, beads, openings or the wall plate.
 
-## ผนังและอะเส (ST06, spec 29 ต.ค.; `examples/e42/scripts/e42_walls.py`, its own file — e42_struct was past 800 lines)
+## ผนังและอะเส (ST06, spec 29 ต.ค.; `examples/na42/scripts/na42_walls.py`, its own file — na42_struct was past 800 lines)
 
 - **Ask the wall spec every house**: brick type and size, lintel product, tie columns, and the door
   and window products: their rough openings size the brick openings of this stage (`stage-openings.md`), and the
   layout's opening sizes are finished sizes with no product behind them (N02 fixed the doors at ST14 and rebuilt
-  ST06–ST13). E42: 3-hole clay brick
+  ST06–ST13). NA-42: 3-hole clay brick
   6 × 10 × 20 cm laid 6 cm thick, 1 cm joints → 1/(0.21 × 0.11) = 43.3 bricks/m² + 5 % breakage; walls from the
   slab top over the beams up to the wall plate (3.03 m).
 - Lintels are prefab ladder reinforcement in the bed joints (SHP 4 mm × 30 m rolls), not concrete: over every
@@ -23,7 +23,7 @@ Read when modelling walls, plaster, beads, openings or the wall plate.
   round each column cut by the wall solids — works for flush and centred walls and a free-standing porch column.
 - **Corner beads (จับเซี้ยม)**: every outside vertical corner of the plastered plan (quadrant test on the union of
   plan rects: exactly one quadrant inside) plus round every opening on both faces, at the real plaster corner
-  (face plaster meets reveal plaster). The user asked where they were, then for the product modelled: E42 KASSA PVC
+  (face plaster meets reveal plaster). The user asked where they were, then for the product modelled: NA-42 KASSA PVC
   angle bead 1 cm legs × 2 m → an L of two thin boxes, counted in 2 m pieces (a 3 m corner = 2 pieces). Ask the
   bead product every house. **Beads go on before the plaster** (the user caught them sitting on top of it): the L
   lies inside the plaster, nose on the corner, outer faces flush with the plaster faces; cut the plaster round it
@@ -34,7 +34,7 @@ Read when modelling walls, plaster, beads, openings or the wall plate.
 - Wall plate: one continuous run per grid line (collinear beam lines merged), centred on the column cap plates (with the exterior wall flush to the column's outer face, a plate centred on the
   column stands inside the brick face by half the difference: write where it sits in the spec),
   at junctions one line runs through; runs longer than the 6 m stock are cut and welded — report the weld count.
-  E42 changed to 2C (lipped C 100×50×20×2.3 toe to toe = 100 × 100 box, 2 × 4.06 kg/m): count channels × 2.
+  NA-42 changed to 2C (lipped C 100×50×20×2.3 toe to toe = 100 × 100 box, 2 × 4.06 kg/m): count channels × 2.
 - **Steel sections to the real profile** (spec 29 ต.ค., "แบบเป๊ะๆ"): `scripts/steel_sections.py` — `lipped_c(h, b,
   lip, t)` outline with inner bend radius = t, `prism()` sweeps it into a closed solid. **Read every new size off the
   ไทวัสดุ product page's enlarged dimension picture** (h × b × lip × t, 6 m) and kg/m from TIS 1228; with ri = t the

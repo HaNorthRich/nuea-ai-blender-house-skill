@@ -4,7 +4,7 @@
 
 Read when modelling primer or paint coats, or counting buckets.
 
-## ทาสีรองพื้น (ST09, spec 29 ต.ค.; `examples/e42/scripts/e42_paint.py`)
+## ทาสีรองพื้น (ST09, spec 29 ต.ค.; `examples/na42/scripts/na42_paint.py`)
 
 - Products: walls inside and out JOTUN Jotaplast Primer 18 L; ceilings (gypsum + Smartboard) JOTUN Essence
   Easy Ceiling 18 L; fascia primed too (product not given: ask). Coverage per coat comes from each
@@ -28,7 +28,7 @@ Read when modelling primer or paint coats, or counting buckets.
   - Rust paint includes the wall plates: count them with the roof steel.
   - A carport slab sits above the ground: column skins there start at the slab, not the house floor.
 
-## ทาสีจริงรอบที่ 1 (ST10, spec 29 ต.ค.; E42 `build_finish` in `e42_paint.py`)
+## ทาสีจริงรอบที่ 1 (ST10, spec 29 ต.ค.; NA-42 `build_finish` in `na42_paint.py`)
 
 - **Paints:**
   - Walls: one job's sheet gave JOTUN Jotashield Antifade Colours, semi-gloss, for inside and out, but the maker's
@@ -48,7 +48,7 @@ Read when modelling primer or paint coats, or counting buckets.
   - an L-shaped plaster piece's box covers the space in front of its neighbours;
   - the box of a brick wall with openings covers the openings, so jamb faces were dropped.
   - Fix: one BVH per closed piece with ray parity (`_solid_trees`, `_in_solid`), probing 0.5 mm and 3 mm in front
-    of each face, so a 1 mm bead slot is not a seen face. On E42 the seen wall area went from 206 to 195.5 m².
+    of each face, so a 1 mm bead slot is not a seen face. On NA-42 the seen wall area went from 206 to 195.5 m².
 - Films stand 0.5 mm off the surface and off each other. At 0.1 mm the viewport z-fought them into blotches
   (the user's screenshot).
 - Eave soffit = vented all round, the porch's eave and the outer corner too. Only the porch ceiling inside the eave
@@ -67,7 +67,7 @@ Read when modelling primer or paint coats, or counting buckets.
 - **Paint stops where tiles go.** Skip the room tiled to the ceiling. Cut the splash band out of the faces, only up to the wall's centre line, or it eats the outside face.
 - **Jotun:** the TDS says Jotashield Antifade is for exterior only. Check the maker's TDS before using one paint inside and out. Inside walls: Essence Cover Plus, 10 m²/L/coat → 45 m² per 9 L bucket.
 
-## ทาสีจริงรอบที่ 2 (ST13, spec 31 ต.ค.; E42 `build_coat2` in `e42_paint.py`)
+## ทาสีจริงรอบที่ 2 (ST13, spec 31 ต.ค.; NA-42 `build_coat2` in `na42_paint.py`)
 
 - Walls only, the same faces as coat 1, at two films out. No take-off row: coat 1 already counts both coats.
   Leave out the `element` key so `qto` skips the objects, and have the selfcheck assert that it is absent.

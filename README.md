@@ -49,23 +49,23 @@ Skill ตัวนี้ผมทำขึ้นมาจากคลิป EP4 
 ## ขั้นที่ 1 · ลองบ้านตัวอย่างก่อน (ประมาณ 2 นาที)
 
 <p align="center">
-  <img src="docs/images/e42-result.jpg" alt="บ้านตัวอย่าง E42 ที่ได้จากคำสั่งเดียว ซ้ายเสร็จทั้งหลัง ขวาเปิดหลังคาให้เห็นห้องและท่อร้อยสาย">
+  <img src="docs/images/na42-result.jpg" alt="บ้านต้นแบบ nuea.ai NA-42 ที่ได้จากคำสั่งเดียว ซ้ายเสร็จทั้งหลัง ขวาเปิดหลังคาให้เห็นห้องและท่อร้อยสาย">
 </p>
 
-ในชุดมีโค้ดของบ้านตัวอย่าง E42 (บ้านชั้นเดียว 42 ตร.ม.) ครบ ST00–ST17 ซึ่งสร้างจาก Blender เปล่าได้ในคำสั่งเดียวครับ
+ในชุดมีโค้ดของบ้านต้นแบบ nuea.ai NA-42 (บ้านชั้นเดียว 42 ตร.ม.) ครบ ST00–ST17 ซึ่งสร้างจาก Blender เปล่าได้ในคำสั่งเดียวครับ
 ระหว่างสร้าง ตัวตรวจของทุกขั้นต้องผ่าน ถ้าผ่านหมดก็แปลว่าเครื่องเราพร้อมแล้ว
 
 ```
-ลองสร้างบ้านตัวอย่าง E42 จาก Skill nuea-ai-blender-house ให้ดูหน่อย เซฟไว้ที่ ~/e42_house.blend
+ลองสร้างบ้านต้นแบบ nuea.ai NA-42 จาก Skill nuea-ai-blender-house ให้ดูหน่อย เซฟไว้ที่ ~/na42_house.blend
 ```
 
 หรือรันเองใน terminal ก็ได้ครับ (`<BLENDER>` บน Mac คือ `/Applications/Blender.app/Contents/MacOS/Blender`)
 
 ```bash
-E42_OUT="$HOME/e42_house.blend" "<BLENDER>" -b --factory-startup --python-exit-code 1 -P ~/.claude/skills/nuea-ai-blender-house/examples/e42/scripts/build_all.py
+NA42_OUT="$HOME/na42_house.blend" "<BLENDER>" -b --factory-startup --python-exit-code 1 -P ~/.claude/skills/nuea-ai-blender-house/examples/na42/scripts/build_all.py
 ```
 
-ที่ต้องเห็นคือบรรทัดของแต่ละขั้นมีคำว่า `ok` กับปริมาณ แล้วจบด้วย `BUILD DONE` จากนั้นเปิดไฟล์ `~/e42_house.blend` ใน Blender ดูได้เลยครับ ถ้าตอนติดตั้ง Claude สร้างไว้ให้แล้ว ก็เปิดดูได้ทันที
+ที่ต้องเห็นคือบรรทัดของแต่ละขั้นมีคำว่า `ok` กับปริมาณ แล้วจบด้วย `BUILD DONE` จากนั้นเปิดไฟล์ `~/na42_house.blend` ใน Blender ดูได้เลยครับ ถ้าตอนติดตั้ง Claude สร้างไว้ให้แล้ว ก็เปิดดูได้ทันที
 ปริมาณที่ได้มีตัวอย่างดังนี้ครับ
 
 | หมวด | ปริมาณ |
@@ -225,7 +225,7 @@ Skill ถอด BOQ รู้ว่าโมเดลมาจาก Skill น�
 | ติดตั้ง | `ลง Skill นี้ให้หน่อย https://github.com/HaNorthRich/nuea-ai-blender-house-skill` |
 | อัปเดต | `อัปเดต Skill นี้ให้หน่อย https://github.com/HaNorthRich/nuea-ai-blender-house-skill` |
 | เช็กการเชื่อมต่อ | `เช็กสถานะ Blender` |
-| ลองบ้านตัวอย่าง | `ลองสร้างบ้านตัวอย่าง E42 จาก Skill nuea-ai-blender-house ให้ดูหน่อย เซฟไว้ที่ ~/e42_house.blend` |
+| ลองบ้านตัวอย่าง | `ลองสร้างบ้านต้นแบบ nuea.ai NA-42 จาก Skill nuea-ai-blender-house ให้ดูหน่อย เซฟไว้ที่ ~/na42_house.blend` |
 | โมเดลขายจากแปลน | `ปั้น 3D บ้านจากแปลนนี้ใน Blender หลังคาปั้นหยา กระเบื้องลอน แล้ว render ภาพขาย 4 มุม` (แนบแปลน) |
 | โมเดลจากภาพ SketchUp | `ทำโมเดลบ้านใน Blender ตามภาพ SketchUp นี้ ใส่เฟอร์นิเจอร์และวัสดุจาก Poly Haven` |
 | โมเดลก่อสร้าง | `ปั้นตามลำดับก่อสร้าง เริ่มจากฐานราก ผมจะส่งสเปกให้ทีละขั้น` |
@@ -254,7 +254,7 @@ Skill ถอด BOQ รู้ว่าโมเดลมาจาก Skill น�
 
 **11 พ.ย. 2569:** โมเดลก่อสร้างส่งต่อให้ Skill ถอด BOQ ของช่อง nuea.ai ได้ (ดูหัวข้อ "ต่อยอด · เอาโมเดลไปถอด BOQ") · ทุกขั้นปิดท้ายไฟล์สเปกด้วยตารางปริมาณรูปแบบเดียวกัน
 
-**9 พ.ย. 2569:** README มีรูปและวิธีใช้ทีละขั้น · บ้านตัวอย่าง E42 ไม่มีลูกบาศก์ค้างที่มุมหน้าบ้านแล้ว (ปริมาณเท่าเดิม)
+**9 พ.ย. 2569:** README มีรูปและวิธีใช้ทีละขั้น · บ้านต้นแบบ nuea.ai NA-42 ไม่มีลูกบาศก์ค้างที่มุมหน้าบ้านแล้ว (ปริมาณเท่าเดิม)
 
 **4 พ.ย. 2569:** เพิ่มงานระบบและงานเก็บของโมเดลก่อสร้างครบทั้งหลัง และวิธีปั้นละเอียดโดยกิน token น้อยลง ดูรายละเอียดใน [CHANGELOG.md](CHANGELOG.md)
 
@@ -311,8 +311,8 @@ claude mcp add --scope user blender "$(command -v uvx)" mcp-for-blender   # (pat
 | `nuea-ai-blender-house/SKILL.md` | ขั้นตอนหลัก: โมเดลขาย (Workflow A) และโมเดลก่อสร้างทีละขั้น (Workflow B) |
 | `nuea-ai-blender-house/references/` | ความรู้แยกตามขั้น: โครงสร้าง ผนัง หลังคา ฝ้า สี กระเบื้อง ไฟฟ้าและท่อร้อยสาย ประตูหน้าต่าง สุขาภิบาล วิธีตรวจ ตารางเทียบ BOQ และวิธีปั้นละเอียดไม่ให้เปลือง token |
 | `nuea-ai-blender-house/scripts/` | สคริปต์ Blender: ผนัง/ช่องเปิด หลังคา ครอบ CPAC เหล็กรูปพรรณตามหน้าตัดจริง ตรวจคาน (WSD) วาดแบบ CAD render ส่งออก SketchUp คลังเฟอร์นิเจอร์ (CC0/CC-BY) วางบ้านลงผังโครงการ ตัวรวมผลตรวจ (`checks.py`) ตัววัดโมเดล (`probe.py`) และสมุดงานที่ใช้ร่วมกับ Skill อื่นของชุด (`nuea_state.py`) |
-| `nuea-ai-blender-house/examples/e42/` | บ้านตัวอย่าง: โมดูลทีละขั้น, `build_all.py`, เทสทุกชุด, spec ของงานไฟฟ้าและประตูหน้าต่าง |
-| `docs/images/` | รูปในหน้านี้: บ้าน SS-02 จากคลิป EP4 และบ้านตัวอย่าง E42 |
+| `nuea-ai-blender-house/examples/na42/` | บ้านตัวอย่าง: โมดูลทีละขั้น, `build_all.py`, เทสทุกชุด, spec ของงานไฟฟ้าและประตูหน้าต่าง |
+| `docs/images/` | รูปในหน้านี้: บ้าน SS-02 จากคลิป EP4 และบ้านต้นแบบ nuea.ai NA-42 |
 
 ## ข้อควรรู้
 
@@ -326,8 +326,8 @@ claude mcp add --scope user blender "$(command -v uvx)" mcp-for-blender   # (pat
 A Claude Code skill for modelling houses in Blender through Blender MCP: sales models (walls, openings, roofs,
 materials, furniture, renders) or construction models built stage by stage in real construction order, every piece
 at its product's size, each stage read back by a selfcheck and guarded by a mutation test suite. The full worked
-example (a 42 m² house, `examples/e42/`) builds from an empty Blender with every check passing:
-`blender -b --factory-startup --python-exit-code 1 -P nuea-ai-blender-house/examples/e42/scripts/build_all.py`.
+example (a 42 m² house, `examples/na42/`) builds from an empty Blender with every check passing:
+`blender -b --factory-startup --python-exit-code 1 -P nuea-ai-blender-house/examples/na42/scripts/build_all.py`.
 Easiest install: send this repository's link to Claude Code and ask it to install the skill; it follows
 [INSTALL.md](INSTALL.md). By hand: copy `nuea-ai-blender-house/` into
 `~/.claude/skills/` (`mkdir -p ~/.claude/skills` first), then connect Blender: `uvx mcp-for-blender install-addon` and
@@ -345,7 +345,7 @@ for the user to accept, never applied unasked.
 a quantity table in one fixed shape, which that skill reads first (Thai section "ต่อยอด · เอาโมเดลไปถอด BOQ").
 Superseded 30 Nov 2026: the BOQ skill now reads the spec on each piece of the model, no table needed.
 
-**Update (9 Nov 2026):** a step-by-step README with pictures; the E42 example no longer leaves Blender's default cube in
+**Update (9 Nov 2026):** a step-by-step README with pictures; the NA-42 example no longer leaves Blender's default cube in
 the house's front corner (same quantities).
 
 **Update (4 Nov 2026):** construction stages ST15–ST18 (exterior mouldings, sanitary pipes and tanks, sanitary ware and counters,
