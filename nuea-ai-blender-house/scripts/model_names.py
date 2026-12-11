@@ -64,10 +64,12 @@ def literal(name):
     return len(re.sub(r"<\w+>", "", name))
 
 
-def check(stages, pieces, members, materials, built=False):
+def check(stages, pieces, members, materials, built=False, declared=None):
     """(prefix, problems, absent). members = {collection: [object names in it]}. A piece is looked for in its stage's
     collection and counts only for the most specific row it matches (AS_CW_Tube never stands in for AS_<line>_Tube).
-    A feature (if carport ...) is the house's once any of its rows is found: then all of its rows are needed.
+    declared: the needs house-spec.json declares (contract 2): each declared feature needs all of its rows, and a
+    row found of a feature not declared stops (built but not declared). None (a house with no spec, before 11 Dec
+    2026): a feature is the house's once any of its rows is found, then all of its rows are needed.
     built: a model part-way through its stages. Only the stages whose collection exists are checked; materials and
     the stages not built yet wait for the full check."""
     roots = [c[: -len(" ST00 Grid")] for c in members if c.endswith(" ST00 Grid")]
@@ -91,10 +93,14 @@ def check(stages, pieces, members, materials, built=False):
         return any(rx.fullmatch(o) and not any(r.fullmatch(o) for r in rivals) for o in pool)
 
     hit = [found(code, name, rx) for code, name, _, rx in pieces]
-    has = {need for (_, _, need, _), h in zip(pieces, hit) if h and need != "always"}
+    seen = {need for (_, _, need, _), h in zip(pieces, hit) if h and need != "always"}
+    has = seen if declared is None else set(declared)
     for (code, name, need, _), h in zip(pieces, hit):
         if not h:
             (problems if need == "always" or need in has else absent).append(f"{code} {name} ({need})")
+    for need in sorted(seen - has):   # only with a spec: seen ⊆ has otherwise
+        rows = [f"{c} {n}" for (c, n, nd, _), h in zip(pieces, hit) if h and nd == need]
+        problems.append(f"{need}: built ({', '.join(rows)}) but not declared in house-spec.json features")
     # a name shaped like a row but for a hyphen or a space in a placeholder (GB1_A1-C1_Conc) is that row misnamed:
     # without this an `if ...` row so named reads as a feature the house does not have. Both modes judge alike.
     odd = {}   # (code, row) -> names; a name counts once, under the most specific row it nearly fits (as found() does)
@@ -295,6 +301,29 @@ def selftest():
     ok(check(stages, pieces, nested, [], built=True)[1] == [], "an extra collection of a stage that has its own")
     free = {c: v + (["PB1-P2P plate", "EL_Wire_2.5"] if c == "P-1 ST03 Ground Beams" else []) for c, v in part.items()}
     ok(check(stages, pieces, free, [], built=True)[1] == [], "a piece of the house's own, shaped like no row, is left alone")
+    # house-spec.json (contract 2): features declared, checked both ways
+    no_wing = house(wing)
+    every = {n for n in NEEDS if n != "always"}
+    ok(check(stages, pieces, no_wing, mats, declared=every - {"if wing"}) == ("P-1", [], [f"ST07 {n} (if wing)"
+       for c, n, need, _ in pieces if need == "if wing"]), "a spec without the wing and a model without it: passes")
+    ok(check(stages, pieces, no_wing, mats, declared=every)[1] ==
+       [f"{c} {n} (if wing)" for c, n, need, _ in pieces if need == "if wing"],
+       "declared but not built: every row of the wing stops")
+    got = check(stages, pieces, house(), mats, declared=every - {"if hood"})[1]
+    ok(got == ["if hood: built (ST12 EL_Hood) but not declared in house-spec.json features"], "built but not declared")
+    early = {c: v for c, v in house().items() if c[len("P-1 "):] in upto}
+    ok(check(stages, pieces, early, [], built=True, declared=every)[1] == [],
+       "--built with a spec: a declared feature whose stages are not built yet waits for them")
+    ok(spec_mismatch({"code": "P-1"}, "P-1") == [] and spec_mismatch(None, "P-1") == [], "a spec of this model")
+    ok(spec_mismatch({"code": "P1"}, "P-1") == ["code in house-spec.json (P1) is not this model's prefix (P-1): "
+                                                 "correct the code, or --spec the right house's file"], "another code stops")
+    ledge = [n for c, n, need, _ in pieces if need == "if ledge"]
+    early_no = {c: v for c, v in house({fill(n) for n in ledge}).items() if c[len("P-1 "):] in upto}
+    ok(check(stages, pieces, early_no, [], built=True, declared=every)[1] == [f"ST03 {n} (if ledge)" for n in ledge],
+       "--built with a spec: a declared feature missing from a built stage stops")
+    ok(check(stages, pieces, early, [], built=True, declared=every - {"if ledge"})[1] ==
+       [f"if ledge: built ({', '.join(f'ST03 {n}' for n in ledge)}) but not declared in house-spec.json features"],
+       "--built with a spec: built but not declared stops")
     floorless = {c: v for c, v in house(floor["if planks"] | floor["if ground slab"]).items()
                  if c[len("P-1 "):] in [s for s in stages if s.split()[0] <= "ST04"]}
     ok(check(stages, pieces, floorless, [], built=True)[1] == ["ST04 floor: no row of if planks or if ground slab found"],
@@ -389,6 +418,42 @@ def selftest():
     print(f"selftest ok: {len(stages)} stages, {len(pieces)} names, {len(rows)} spec-word rows")
 
 
+CONTRACT = 2   # the contract's version: house-spec.json and capabilities.json name it too
+
+
+def spec_mismatch(spec, prefix):
+    """[] when the spec is this model's: its code is the collection prefix <PROJ>, character for character."""
+    if spec is None or not prefix or spec["code"] == prefix:
+        return []
+    return [f"code in house-spec.json ({spec['code']}) is not this model's prefix ({prefix}): correct the code, "
+            f"or --spec the right house's file"]
+
+
+def house_spec_of(blend, argv):
+    """The house's checked spec: `--spec <file>`, else house-spec.json in the .blend's folder or up to three folders
+    above it (the house folder holds the model in Blender/<name>/); None when there is none. A broken spec stops."""
+    sys.path.insert(0, HERE)
+    import house_spec
+    if "--spec" in argv:
+        i = argv.index("--spec") + 1
+        if i >= len(argv) or not os.path.isfile(argv[i]):
+            sys.exit(f"model-names: --spec needs an existing file ({argv[i] if i < len(argv) else 'none given'})")
+        path = argv[i]
+    else:
+        folder = os.path.dirname(os.path.abspath(blend)) if blend else os.getcwd()
+        for _ in range(4):
+            if os.path.exists(os.path.join(folder, house_spec.FILE)):
+                break
+            folder = os.path.dirname(folder)
+        else:
+            return None
+        path = os.path.join(folder, house_spec.FILE)
+    try:
+        return house_spec.load_file(path)
+    except house_spec.SpecError as e:
+        sys.exit(f"model-names: {e}")
+
+
 def main():
     try:
         import bpy
@@ -398,7 +463,15 @@ def main():
     stages, pieces = contract(page())
     members = {c.name: [o.name for o in c.all_objects] for c in bpy.data.collections}
     built = "--built" in sys.argv
-    prefix, problems, absent = check(stages, pieces, members, [m.name for m in bpy.data.materials], built)
+    spec = house_spec_of(bpy.data.filepath, sys.argv)
+    declared = None if spec is None else {f"if {f}" for f in spec["features"]}
+    if spec is None:
+        print("  note: no house-spec.json beside the model: features are taken from the pieces found (contract 1). "
+              "A house begun after 11 Dec 2026 writes it with the house spec sheet, before ST00")
+    elif spec["contract"] != CONTRACT:
+        print(f"  note: house-spec.json was written for contract {spec['contract']}, this page is contract {CONTRACT}")
+    prefix, problems, absent = check(stages, pieces, members, [m.name for m in bpy.data.materials], built, declared)
+    problems += spec_mismatch(spec, prefix)
     words = {}
     for o in bpy.data.objects:      # the spec is read on the piece's data (mesh, curve), where the export tools read it
         d = o.data if o.data is not None and hasattr(o.data, "keys") else {}

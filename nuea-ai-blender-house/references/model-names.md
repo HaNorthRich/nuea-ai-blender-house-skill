@@ -10,6 +10,13 @@ drawn; a name missing here stops an export. The same copy ships with both skills
 While the model is still being built, add ` -- --built` to check only the stages that exist (run it at every stage's
 close; the command above, without it, after the last stage).
 
+**Contract version 2** (11 Dec 2026). The house declares its choices in `house-spec.json` in the house folder
+(`scripts/house_spec.py`: written with the house spec sheet before ST00; `house_spec.py check <house>` is gate G0,
+the choices against `references/capabilities.json`, what DraftCAD draws). `model_names.py` finds the file beside the
+model or up to three folders above it (or `--spec <file>`) and holds the model to it both ways: a declared feature
+needs all of its rows, a row of a feature not declared stops. A house without the file is checked as in version 1
+(features taken from the pieces found), with a note.
+
 Build code writes these names; it never renames a piece the drawings already use. A house that needs a piece this page
 lacks (a second storey, a C2 column) adds a row here and the tool that reads it in the same change.
 
@@ -23,7 +30,8 @@ bar round each footing mat) · `if short posts` (short posts on the rafters and 
 ground beams) · `if cast slab` (slabs cast on the beams with their own bars: bathrooms, a porch) · `if ground slab` (a slab cast on compacted fill) · `if wp sockets` (weatherproof
 sockets) · `if outlets` (telephone or TV outlets) · `if hood` (a cooker hood point) · `if pump` (a water pump point) · `if tv` (a TV outlet with its own symbol) · `if ac` (an air-conditioner point) · `if door apron` (a step slab outside a back or side door)
 = only a house that has one, and then
-every row of that feature: once any of its rows is found the checker takes the house to have it. The floor is at
+every row of that feature: the house declares it in `house-spec.json` `features` (without "if "), or, with no spec,
+once any of its rows is found the checker takes the house to have it. The floor is at
 least one of `if planks` and `if ground slab` (both allowed): a house with neither stops. A piece is looked for in its stage's collection, and counts only for the most
 specific row it matches (`AS_CW_Tube` is the carport plate, never an `AS_<line>_Tube`). One `<PROJ>` per `.blend`.
 The export tools also read the spec on each piece's data (`element`, `type`, `th`): names find the piece, the spec says
@@ -193,7 +201,9 @@ All twenty, by these exact words; a stage with nothing in it (no exterior mouldi
 A house's own stage after ST18 (the class house: `<PROJ> ST19 Front`) is outside this contract and is not checked.
 `site_export` draws these of its pieces on the floor plan where the model has them, by name: `FR_Deck_Trim` (the
 front deck's edge), `FR_Stair_Conc` (front stair, one island per tread), `FR_Perg_Posts` (pergola posts, one island
-each), `FR_Box_Frame` (slat box) and `FR_Fin_Rails` (fin screen). Another house's own outside pieces need a row in
+each), `FR_Box_Frame` (slat box), `FR_Fin_Rails` (fin screen) and `FR_Plant_Walls` (planters, one box per mesh
+island: build each wall as its own island, or a U-shaped planter shows as one filled box). Another house's own
+outside pieces need a row in
 `tools/site_export.py` `OUTSIDE` before they show on A-04. In the elevations, the sections and their 3D pictures every
 mesh of a stage numbered after 18 is drawn as it stands (`elev_export` prints the stages it took in), so keep there only
 what belongs to the house's face. A stage named `<PROJ> ST03b Termite Pipes` (pipes laid before the ground floor) is

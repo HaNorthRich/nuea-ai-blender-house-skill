@@ -127,6 +127,20 @@ variable: `NS="python3 …"; $NS show` fails in zsh, which does not split a vari
    `references/stage-exterior.md`). The stage you pass to `NS next` is the next line of this plan (the
    script does not read the plan); the model is finished at the plan's last stage,
    not at ST18.
+
+   **`house-spec.json` and gate G0.** The same answers, in the form the skills check, go into `<house>/house-spec.json`
+   (Write tool; the fields and their words: `scripts/house_spec.py`): `code`, the collection prefix `<PROJ>` written
+   exactly as the collections will be (`N02`, not `N-02`), storeys, roof form and cover, the features of
+   `references/model-names.md` the house has (`ground slab`, `ledge`, `pump`…, written without "if "), each outdoor
+   area (porch, carport: its key, name, the piece its floor is, and whether it has a ceiling board of its own), each
+   outside piece the floor plan shows and how (`outline` the whole piece, `each` piece by piece, `treads` a stair's
+   treads), and the stage plan. Then `python3 "<SK>/scripts/house_spec.py" check "<house>"` (G0): the house's choices
+   against `references/capabilities.json`, what nuea-ai-draftcad can draw. All ready prints one line: say it and go on.
+   ⚠️: tell the user which sheets DraftCAD will draft from a choice no test house has proved, to check line by line.
+   ⛔: DraftCAD cannot draw it; the user chooses before ST00: change the design, or build it knowing the sheets it
+   touches will be missing. From then on `model_names.py` holds the model to the declared features both ways (a feature
+   declared and not built, or built and not declared, stops a stage's close): a change of design changes the file
+   first.
 4. **Build.** A sales model: Workflow A steps 4–8. A construction model: Workflow B from ST00, with the layout kept
    hidden as the reference. ✂ after every stage: one stage is one chat (`references/working-economy.md` rule 1; a
    stage alone grows the chat by 100,000–280,000 tokens, and a chat that carries several stages pays for all of them on
@@ -419,10 +433,16 @@ that is bought or paid for its product in `th` and, where the stage counts it, `
 geometry with their `grade`, `bar` and `spacing`. Quantities that changed in a later stage are corrected on the pieces
 of the stage that owns them. `STnn_<name>_spec.md` beside the `.blend` keeps the stage's decisions and assumptions.
 
-**Hand-over to drawings.** The companion skill `nuea-ai-draftcad` finds collections and pieces by name. A construction
-model meant for a drawing set uses the stage words and piece names of `references/model-names.md`, and
+**Hand-over to drawings (gate G2).** The companion skill `nuea-ai-draftcad` finds collections and pieces by name. A
+construction model meant for a drawing set uses the stage words and piece names of `references/model-names.md`, and
 `scripts/model_names.py` (headless, read only) passes before the model is handed over: the full check, without
-`--built`, after the last stage. The E42 example's stage modules were written before that page and name some
+`--built`, after the plan's last stage. When nuea-ai-draftcad is installed (`~/.claude/skills/nuea-ai-draftcad`, or
+`~/.agents/skills/…`), run its exports on the saved model as well, before the gate:
+`NUEA_HOUSE="<house>" python3 "<draftcad>/scripts/tools/export_all.py" "<model.blend>"`. An export that stops is this
+model's to mend, now, in the build code of the stage it names (re-run that stage's checks after). One that stops on
+something the model cannot change is a limit of the drawing skill: write its message and the G0 table into
+`<house>/out/รายงานถึง-nuea.ai.md` (no owner, place or deed in it) for the user to send to nuea.ai, and go on.
+Say that DraftCAD checks every sheet again at its own start (G3). The E42 example's stage modules were written before that page and name some
 collections and pieces their own way; its last step (`e42_contract.py`) gives the model the page's names. A new house
 writes the page's names from its first stage.
 

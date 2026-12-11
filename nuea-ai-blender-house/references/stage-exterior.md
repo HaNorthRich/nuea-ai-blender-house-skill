@@ -35,9 +35,10 @@ drawings without its front.
   are re-spaced when the last board would be a sliver; a rail held at one end is a cantilever: say so for the engineer.
 - Every mesh of a stage numbered after 18 is drawn in the elevations and sections as it stands. Keep helpers and
   hidden parts out of the collection.
-- nuea-ai-draftcad's site plan draws only the outside pieces it knows by name (`model-names.md`, under the Pieces
-  table). Any other piece (N02: the planters) needs a row in its `tools/site_export.py` `OUTSIDE`: list those names in
-  the stage's report, so the drawing step adds them.
+- nuea-ai-draftcad's floor and site plans draw the outside pieces `house-spec.json` lists under `outside`, each as the
+  user wants it seen from above: `outline` (the whole piece's box: a deck's edge, a slat box), `each` (one box per mesh
+  island: posts, planter walls built as separate islands) or `treads` (a stair's treads). A piece built here and not
+  listed is left off the plans: add it to the file at this stage's spec step.
 
 ## Check
 

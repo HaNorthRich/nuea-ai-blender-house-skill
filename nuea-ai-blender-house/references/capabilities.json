@@ -1,0 +1,326 @@
+{
+  "nuea_capabilities": 1,
+  "contract": 2,
+  "about": "What nuea-ai-draftcad draws, per house choice (house-spec.json). ok: drawn and passed on a test house in draftcad's examples (houses), on these sheets (workbench keys) · draft: not tested on this choice yet, drafted and checked sheet by sheet · none: cannot draw it, told before building (gate G0). An ok without a test house, or whose sheets stop on that house, fails draftcad's selftest.",
+  "sheet_names": {
+    "A01": "สารบัญ",
+    "A02": "รายการวัสดุ",
+    "A03": "ผังบริเวณ",
+    "A04": "แปลนพื้น",
+    "A05": "แปลนฝ้า",
+    "A06": "แปลนหลังคา",
+    "EL1": "รูปด้าน 1",
+    "EL2": "รูปด้าน 2",
+    "EL3": "รูปด้าน 3",
+    "EL4": "รูปด้าน 4",
+    "SA": "รูปตัด A-A",
+    "SB": "รูปตัด B-B",
+    "A10": "แบบขยายประตู",
+    "A11": "แบบขยายหน้าต่าง",
+    "A15": "รายการสุขภัณฑ์",
+    "A16": "แปลนห้องน้ำ",
+    "A17": "แบบขยายโรงจอดรถ",
+    "S15": "รายการโครงสร้าง",
+    "S16": "แปลนฐานราก",
+    "S17": "แปลนคาน",
+    "S18": "แปลนอะเส",
+    "S19": "แปลนโครงหลังคา",
+    "S20": "แบบขยายฐานราก",
+    "S21": "แบบขยายเสา-พื้น",
+    "S22": "แบบขยายคาน",
+    "E26": "รายการไฟฟ้า",
+    "E27": "รายการติดตั้งไฟฟ้า",
+    "E28": "แปลนแสงสว่าง",
+    "E29": "แปลนไฟฟ้ากำลัง",
+    "SN30": "รายการสุขาภิบาล",
+    "SN31": "แปลนน้ำดี",
+    "SN32": "แปลนน้ำเสีย",
+    "SN33": "แบบขยายถังบำบัด-ถังดักไขมัน",
+    "SN34": "แบบขยายบ่อพัก"
+  },
+  "choices": {
+    "storeys=1": {
+      "th": "บ้านชั้นเดียว",
+      "level": "draft",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "ทุกแผ่น"
+      ]
+    },
+    "storeys=2": {
+      "th": "บ้าน 2 ชั้นขึ้นไป",
+      "level": "none",
+      "sheets": [
+        "ทุกแผ่น"
+      ]
+    },
+    "roof=hip": {
+      "th": "หลังคาปั้นหยา",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A06",
+        "S18",
+        "S19",
+        "EL1",
+        "EL2",
+        "EL3",
+        "EL4",
+        "SA",
+        "SB"
+      ]
+    },
+    "roof=gable": {
+      "th": "หลังคาจั่ว",
+      "level": "draft",
+      "houses": [
+        "TS01"
+      ],
+      "sheets": [
+        "A06",
+        "S18",
+        "S19",
+        "EL1",
+        "EL2",
+        "EL3",
+        "EL4",
+        "SA",
+        "SB"
+      ]
+    },
+    "roof=shed": {
+      "th": "หลังคาเพิงแหงน",
+      "level": "draft",
+      "sheets": [
+        "A06",
+        "S18",
+        "S19",
+        "EL1",
+        "EL2",
+        "EL3",
+        "EL4",
+        "SA",
+        "SB"
+      ]
+    },
+    "feature=carport": {
+      "th": "โรงจอดรถ",
+      "level": "draft",
+      "sheets": [
+        "A04",
+        "A06",
+        "A17",
+        "S17",
+        "S18",
+        "S21"
+      ]
+    },
+    "feature=wing": {
+      "th": "หลังคามีปีกแยก (สันที่สอง)",
+      "level": "draft",
+      "sheets": [
+        "A06",
+        "S18",
+        "S19"
+      ]
+    },
+    "feature=valley": {
+      "th": "รางหลังคา (valley)",
+      "level": "draft",
+      "sheets": [
+        "A06",
+        "S19"
+      ]
+    },
+    "feature=hip": {
+      "th": "ตะเข้สัน",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A06",
+        "S19"
+      ]
+    },
+    "feature=ledge": {
+      "th": "บ่ารับพื้นห้องน้ำ",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "S17",
+        "S21"
+      ]
+    },
+    "feature=ring": {
+      "th": "เหล็กรัดรอบฐานราก",
+      "level": "draft",
+      "sheets": [
+        "S20"
+      ]
+    },
+    "feature=short posts": {
+      "th": "ดั้งสั้นบนจันทัน",
+      "level": "draft",
+      "sheets": [
+        "S19"
+      ]
+    },
+    "feature=planks": {
+      "th": "พื้นสำเร็จรูป (แผ่นพื้น)",
+      "level": "draft",
+      "sheets": [
+        "A01",
+        "S17",
+        "S21"
+      ]
+    },
+    "feature=cast slab": {
+      "th": "พื้นหล่อในที่บนคาน",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A01",
+        "S17",
+        "S21"
+      ]
+    },
+    "feature=ground slab": {
+      "th": "พื้นหล่อบนดิน",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A01",
+        "S17",
+        "S21"
+      ]
+    },
+    "feature=wp sockets": {
+      "th": "เต้ารับกันน้ำ",
+      "level": "draft",
+      "sheets": [
+        "E26",
+        "E27",
+        "E29"
+      ]
+    },
+    "feature=outlets": {
+      "th": "จุดโทรศัพท์และสื่อสาร",
+      "level": "draft",
+      "sheets": [
+        "E26",
+        "E29"
+      ]
+    },
+    "feature=hood": {
+      "th": "จุดเครื่องดูดควัน",
+      "level": "draft",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "E27",
+        "E29"
+      ]
+    },
+    "feature=pump": {
+      "th": "ปั๊มน้ำ",
+      "level": "draft",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "E27",
+        "SN30"
+      ]
+    },
+    "feature=tv": {
+      "th": "จุดโทรทัศน์",
+      "level": "draft",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "E29"
+      ]
+    },
+    "feature=ac": {
+      "th": "จุดแอร์",
+      "level": "draft",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "E29"
+      ]
+    },
+    "feature=door apron": {
+      "th": "ชานพักหน้าประตูหลังหรือข้าง",
+      "level": "draft",
+      "sheets": [
+        "A04"
+      ]
+    },
+    "outdoor.ceiling=none": {
+      "th": "ชานหรือพื้นที่นอกบ้านที่ไม่มีฝ้าของตัวเอง",
+      "level": "draft",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A02",
+        "A04",
+        "A05"
+      ]
+    },
+    "outdoor.ceiling=own board": {
+      "th": "ชานหรือพื้นที่นอกบ้านที่มีฝ้าของตัวเอง",
+      "level": "draft",
+      "sheets": [
+        "A02",
+        "A04",
+        "A05"
+      ]
+    },
+    "outside.plan=outline": {
+      "th": "ชิ้นงานนอกบ้านบนแปลน (กรอบทั้งชิ้น)",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A04"
+      ]
+    },
+    "outside.plan=each": {
+      "th": "ชิ้นงานนอกบ้านบนแปลน (ทีละชิ้น)",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A04"
+      ]
+    },
+    "outside.plan=treads": {
+      "th": "บันไดนอกบ้านบนแปลน (ทีละขั้น)",
+      "level": "ok",
+      "houses": [
+        "N02"
+      ],
+      "sheets": [
+        "A04"
+      ]
+    }
+  }
+}
