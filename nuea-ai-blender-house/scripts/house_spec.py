@@ -13,6 +13,10 @@ Standard library only (macOS, Windows, Linux).
 `code` is the model's collection prefix <PROJ>, character for character (`N02`, not `N-02`): model_names.py stops a
 model whose prefix differs, since the search up the folders could find another house's spec.
 
+An outdoor area whose ceiling is "none" (no CL_<key>_Board of its own) is drawn from its `floor` piece, the exact
+object name (its box, its top as the level); its edge on the plans is the `outside` pieces' (list the deck's trim, or
+the floor piece itself, as an outline).
+
 Levels: ok = drawn and passed on a test house · draft = not tested on this choice yet: DraftCAD drafts it, it may be
 wrong or stop, the user checks every sheet before passing it · none = DraftCAD cannot draw it: told before building.
 """

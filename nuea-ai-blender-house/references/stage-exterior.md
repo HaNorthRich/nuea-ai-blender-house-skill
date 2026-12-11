@@ -38,7 +38,9 @@ drawings without its front.
 - nuea-ai-draftcad's floor and site plans draw the outside pieces `house-spec.json` lists under `outside`, each as the
   user wants it seen from above: `outline` (the whole piece's box: a deck's edge, a slat box), `each` (one box per mesh
   island: posts, planter walls built as separate islands) or `treads` (a stair's treads). A piece built here and not
-  listed is left off the plans: add it to the file at this stage's spec step.
+  listed is left off the plans: add it to the file at this stage's spec step. A porch or deck with no ceiling board of
+  its own (`outdoor` ceiling `none`) names its floor piece exactly (`FR_Deck_Boards`), and its edge is listed here as
+  an outline (its trim, or the floor piece itself): DraftCAD draws the area's label from the floor, its edge from this list.
 
 ## Check
 
