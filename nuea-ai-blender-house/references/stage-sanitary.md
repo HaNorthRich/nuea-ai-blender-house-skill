@@ -36,12 +36,17 @@ Worked out on SS-02 (4 พ.ย. 69). Code lives in `scripts/ss02_sanitary*.py`, 
 - **Design drain levels from the outlet upstream.** Fix the public outlet's level, then manhole floors at their outlet's invert, then each run's z from where it joins (`_sn_graded(plan, z_end, slope)`).
   - A long kitchen line (SS-02: 20.8 m at 1:100) sets how deep the grease trap must sit. Grade it before you choose tank levels.
   - Slopes: 4" and 8" at 1:200 (SN-31); 2" at 1:100 (assumed).
+- **Size every cold-water piece by มยผ. 3501-51** (the fixtures it feeds, velocity ≤ 3.0 m/s): the drawing skill sizes the
+  model's network on its own and stops its water sheets where a piece is smaller. A bath of five points (with a floor tap) wants
+  3/4" up to its first branch, not 1/2" all the way (the class house N-02, 12 Dec 2026).
 - **Keep a buried supply main close to the house.** About 0.6 m off the wall face, not out in the yard: on NA-42 a trunk 2.6 m behind the house lay under the water plan's top dimension rows, and the user had the pipe moved, not the dimensions (28 Nov 2026). It is shorter pipe too. Then the water tank and the pump stand on that line (the user, same day): the tank's pad
   about 15 cm off the wall, the bypass round the tank's far side with its valves low by the pump.
 - **Use the drawing set's standard products (the user, 28 Nov).** nuea-ai-draftcad's detail sheets SN-33 / SN-34 are fixed forms:
-  model the grease trap DOS GT-05 (buried, in north / out south), the septic tank PP EC-07 (in north, out south straight into MH1
-  on its axis, a 2" VTR east of the axis up over the eave), manholes 0.40 inside on a 0.80 base (floor 2 cm under the outlet),
-  and the line out MH1 → MH2 → public in 8" asbestos-cement at 1:200. NA-42 shows the layout.
+  model the grease trap DOS GT-05 (buried, in at one end, out at the other), the septic tank PP EC-07 (in and out on opposite
+  sides, out straight into MH1 on its axis, a 2" VTR on its top on the axis or to the left of the inlet-to-outlet flow, up over the eave), manholes 0.40 inside on a 0.80 base (floor
+  2 cm under the outlet), and the line out MH1 → MH2 → public in 8" asbestos-cement at 1:200. NA-42 shows the layout. They may
+  face any way: the drawing skill turns them into its forms' frame (since 12 Dec 2026; a manhole's inlets on any wall but the
+  outlet's).
 - **The grease trap too (the user, 28 Nov, SN-32).** Keep it and its outlet line close behind the kitchen (NA-42: 1.3 m off the
   wall, between the water trunk and the drawing's dimension rows), not out in the yard where the line lies under them.
 - **Taps and valves (the user, 28 Nov).** An outside garden tap is fed from the house trunk after the pump, not off the mains ahead of
