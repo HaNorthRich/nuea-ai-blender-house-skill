@@ -432,6 +432,9 @@ that is bought or paid for its product in `th` and, where the stage counts it, `
 (points by type, wire and conduit by size, tiles, boards, paint); concrete, sand and bars are measured from the
 geometry with their `grade`, `bar` and `spacing`. Quantities that changed in a later stage are corrected on the pieces
 of the stage that owns them. `STnn_<name>_spec.md` beside the `.blend` keeps the stage's decisions and assumptions.
+Every `element` word a stage writes is in the `## BOQ words` table of `references/model-names.md`: a new word goes in
+that table first, or the BOQ only counts it. The BOQ runs after nuea-ai-draftcad when both are used, since the drawings
+can add lamps, sockets and taps to the model; it checks that it measures the model the drawings were exported from.
 
 **Hand-over to drawings (gate G2).** The companion skill `nuea-ai-draftcad` finds collections and pieces by name. A
 construction model meant for a drawing set uses the stage words and piece names of `references/model-names.md`, and

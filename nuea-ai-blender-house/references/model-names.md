@@ -353,3 +353,25 @@ structure sheets), or `anchor_bolt` or `dowel` (carried for the BOQ, not drawn).
 | ST16 | each | `manhole` | free | `type` `th` | always |
 | ST16 | each | `concrete` | free | `type` `th` | always |
 | ST17 | each | `fixture` | free | `type` `th` | always |
+
+## BOQ words
+
+nuea-ai-boq-takeoff sorts every piece by its `element` into one of these classes: the class says what the take-off
+measures from the geometry, beside the `count` / `length` / `area` the stage wrote in the spec. Every `element` word a
+build writes belongs in this table, the Specs words above included; a word missing here is still listed under its stage
+when the piece carries `th`, but only counted, never measured. The BOQ's own test holds its map and this table equal,
+and `sync_shared.py` runs it on every sync.
+
+| class | `element` words | measured |
+|---|---|---|
+| structure | `concrete` `lean_concrete` `sand` `fill` `excavation` `plank` `screed` `soil` | volume m3 |
+| rebar | `rebar` `ties` `stirrups` `mesh` `ladder` `rebar_row` | bar length m by section |
+| steel | `steel` `batten` `cline` `rod` `rail` | members by section, length m |
+| wall | `masonry` | net wall face m2, share outdoors |
+| roof | `roof_tile` | slope area m2, pitch, roof lines |
+| sheet | `sheet` | one face m2 |
+| ceiling | `board` | one face m2 |
+| finish | `plaster` `paint` `tile` `bed` `membrane` `wool` `finish` `termite_area` | one face m2 |
+| linear | `bead` `skirt` `trim` `weld` `strip` `joint` | length m |
+| pipe | `pipe` `conduit` `flex` `wire` | run length m |
+| item | `piece` `point` `device` `fitting` `fixture` `tank` `pump` `manhole` `counter` `cap_piece` `plate` `box` `anchor_bolt` `dowel` | pieces counted |

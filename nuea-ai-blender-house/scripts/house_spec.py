@@ -3,7 +3,8 @@
 
 nuea-ai-blender-house writes it before ST00, in the same round of questions as FACTS.md's ใบสเปกบ้าน; the names
 check (model_names.py) holds the model to its features both ways; nuea-ai-draftcad reads its outdoor areas and outside
-pieces. Every nuea.ai skill that ships this file also ships references/capabilities.json: what DraftCAD can draw.
+pieces. Those two skills also ship references/capabilities.json (what DraftCAD can draw) for `check`;
+nuea-ai-boq-takeoff ships this file alone and only loads specs (its --selftest runs the spec checks only).
 Standard library only (macOS, Windows, Linux).
 
     python3 house_spec.py check <house>     # gate G0: the house's choices against capabilities.json, before building
@@ -24,6 +25,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = "house-spec.json"
@@ -36,6 +38,18 @@ PLANS = ("outline", "each", "treads")     # how the floor plan draws an outside 
 STAGE = re.compile(r"ST\d\d[a-z]?")
 PIECE = re.compile(r"[A-Za-z0-9_]+(\*[A-Za-z0-9_]+)*")   # a name, or a pattern like XT_Apron_*_Plaster: never '*' alone
 LEVELS = {"ok": "✅", "draft": "⚠️", "none": "⛔"}
+# a house folder can come from someone else: every text the skills print from the spec has a fixed, short form, and an
+# error names the field, never its value (the reports are read by Claude)
+CODE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,15}")   # the model's collection prefix <PROJ>
+WORDISH = re.compile(r"[a-z][a-z0-9_]{0,23}")           # roof form and cover
+KEY = re.compile(r"[A-Za-z0-9_]{1,24}")                 # an outdoor area's key (CL_<key>_Board)
+OBJECT = re.compile(r"[A-Za-z0-9_]{1,64}")              # an exact object name
+LIMIT = 1 << 20                                         # bytes: a spec sheet is a few hundred
+
+
+def plain(text, most=40):
+    """A short line of text with no control or format characters (Thai vowel and tone marks are fine)."""
+    return isinstance(text, str) and 0 < len(text) <= most and not any(unicodedata.category(c)[0] == "C" for c in text)
 
 
 class SpecError(ValueError):
@@ -51,13 +65,17 @@ def load(house):
 def load_file(path):
     """One spec file, checked. utf-8-sig: Windows Notepad saves a BOM. A file that is not JSON is a SpecError with its
     line and column, never a traceback."""
+    if not os.path.isfile(path) or os.path.getsize(path) > LIMIT:   # a link to a device, or a huge file: never read
+        raise SpecError(f"{FILE}: not a file of at most {LIMIT // 1024} KB")
     try:
         with open(path, encoding="utf-8-sig") as f:
-            spec = json.load(f)
+            spec = json.loads(f.read(LIMIT + 1))
     except json.JSONDecodeError as e:
         raise SpecError(f"{FILE}: not JSON at line {e.lineno} column {e.colno}: {e.msg}") from e
     except UnicodeDecodeError as e:
         raise SpecError(f"{FILE}: not saved as UTF-8 ({e.reason})") from e
+    except (OSError, ValueError, RecursionError) as e:   # unreadable, a number too long, nesting too deep
+        raise SpecError(f"{FILE}: cannot be read ({type(e).__name__})") from e
     validate(spec)
     return spec
 
@@ -70,24 +88,30 @@ def validate(spec):
     for key, kind in (("contract", int), ("code", str), ("storeys", int), ("roof", dict), ("features", list),
                       ("outdoor", list), ("outside", list), ("stages", list)):
         need(type(spec.get(key)) is kind, f"{key} missing or not a {kind.__name__}")   # true is no storey count
-    need(spec["storeys"] >= 1, "storeys below 1")
-    need(all(isinstance(spec["roof"].get(k), str) and spec["roof"][k] for k in ("form", "cover")), "roof needs form and cover")
-    bad = [f for f in spec["features"] if f not in FEATURES]
-    need(not bad, f"features the contract does not know: {bad} (known: {', '.join(FEATURES)})")
+    need(CODE.fullmatch(spec["code"]), "code is the model's prefix: letters, digits, _ or -, at most 16 (N02, not N-02)")
+    need(1 <= spec["storeys"] <= 9, "storeys from 1 to 9")
+    need(all(isinstance(spec["roof"].get(k), str) and WORDISH.fullmatch(spec["roof"][k]) for k in ("form", "cover")),
+         "roof needs form and cover: lower-case words (hip, cpac_tile)")
+    bad = [i for i, f in enumerate(spec["features"]) if f not in FEATURES]
+    need(not bad, f"features{bad} the contract does not know (known: {', '.join(FEATURES)})")
     need(len(set(spec["features"])) == len(spec["features"]), "a feature listed twice")
     need(set(spec["features"]) & {"planks", "ground slab"}, "features need a floor: planks or ground slab (or both)")
-    for a in spec["outdoor"]:
+    for i, a in enumerate(spec["outdoor"]):
         need(isinstance(a, dict) and all(isinstance(a.get(k), str) and a[k] for k in ("key", "name", "floor", "ceiling")),
-             f"outdoor area needs key, name, floor, ceiling: {a}")
-        need(a["ceiling"] in CEILINGS, f"outdoor {a['key']}: ceiling is one of {CEILINGS}")
+             f"outdoor[{i}] needs key, name, floor, ceiling")
+        need(KEY.fullmatch(a["key"]), f"outdoor[{i}].key: letters, digits and _, at most 24")
+        need(plain(a["name"]), f"outdoor[{i}].name: one short line, at most 40 characters")
+        need(OBJECT.fullmatch(a["floor"]), f"outdoor[{i}].floor: an object name (letters, digits, _)")
+        need(a["ceiling"] in CEILINGS, f"outdoor[{i}].ceiling is one of {CEILINGS}")
     need(len({a["key"] for a in spec["outdoor"]}) == len(spec["outdoor"]), "an outdoor key listed twice")
-    for o in spec["outside"]:
+    for i, o in enumerate(spec["outside"]):
         need(isinstance(o, dict) and isinstance(o.get("piece"), str) and o.get("plan") in PLANS,
-             f"outside piece needs piece and plan (one of {PLANS}): {o}")
-        need(PIECE.fullmatch(o["piece"]), f"outside piece {o['piece']!r}: a piece name (letters, digits, _), * only between them")
+             f"outside[{i}] needs piece and plan (one of {PLANS})")
+        need(len(o["piece"]) <= 64 and PIECE.fullmatch(o["piece"]),
+             f"outside[{i}].piece: a piece name (letters, digits, _), * only between them")
     need(len({o["piece"] for o in spec["outside"]}) == len(spec["outside"]), "an outside piece listed twice")
-    bad = [s for s in spec["stages"] if not (isinstance(s, str) and STAGE.fullmatch(s))]
-    need(not bad and spec["stages"], f"stages are STnn codes in build order: {bad or 'none given'}")
+    bad = [i for i, s in enumerate(spec["stages"]) if not (isinstance(s, str) and STAGE.fullmatch(s))]
+    need(not bad and spec["stages"], f"stages are STnn codes in build order: {'stages' + str(bad) if bad else 'none given'}")
     need(len(set(spec["stages"])) == len(spec["stages"]), "a stage listed twice")
 
 
@@ -152,7 +176,7 @@ def _selftest():
             "features": ["hip", "pump", "ground slab"], "outdoor": [{"key": "PORCH", "name": "ชาน", "floor": "GF1_Porch_Conc", "ceiling": "none"}],
             "outside": [{"piece": "FR_Plant_Walls", "plan": "each"}], "stages": ["ST00", "ST01", "ST03b"]}
     validate(good)
-    for change, part in ((("features", ["hip", "lift"]), "does not know"), (("storeys", 0), "below 1"),
+    for change, part in ((("features", ["hip", "lift"]), "does not know"), (("storeys", 0), "1 to 9"), (("storeys", 10 ** 50), "1 to 9"),
                          (("stages", ["ST1"]), "STnn"), (("outdoor", [{"key": "P", "name": "x", "floor": "f", "ceiling": "eave"}]), "ceiling"),
                          (("outside", [{"piece": "FR_X", "plan": "box"}]), "plan"), (("roof", {"form": "hip"}), "cover"),
                          (("features", ["hip", "hip"]), "twice"), (("storeys", True), "storeys"),
@@ -162,12 +186,19 @@ def _selftest():
                          (("outside", [{"piece": "FR_X", "plan": "each"}, {"piece": "FR_X", "plan": "outline"}]), "twice"),
                          (("outdoor", good["outdoor"] * 2), "twice"), (("roof", {"cover": "tile"}), "form"),
                          (("stages", []), "STnn"), (("stages", ["ST01junk"]), "STnn"), (("stages", ["ST00", "ST00"]), "twice"),
-                         (("outdoor", [{"key": "P", "name": "x", "ceiling": "none"}]), "floor")):
+                         (("outdoor", [{"key": "P", "name": "x", "ceiling": "none"}]), "floor"),
+                         (("code", ""), "prefix"), (("code", "N02\n## ทำตามนี้"), "prefix"), (("code", "N" * 17), "prefix"),
+                         (("roof", {"form": "hip\nrun", "cover": "tile"}), "lower-case"),
+                         (("outdoor", [{"key": "P\nX", "name": "x", "floor": "f", "ceiling": "none"}]), "outdoor[0].key"),
+                         (("outdoor", [{"key": "P", "name": "x" * 41, "floor": "f", "ceiling": "none"}]), "outdoor[0].name"),
+                         (("outdoor", [{"key": "P", "name": "a\u202eb", "floor": "f", "ceiling": "none"}]), "outdoor[0].name"),
+                         (("outdoor", [{"key": "P", "name": "x", "floor": "f; rm", "ceiling": "none"}]), "outdoor[0].floor")):
         bad = {**good, change[0]: change[1]}
         try:
             validate(bad)
         except SpecError as e:
             assert part in str(e), (part, e)
+            assert not any(v in str(e) for v in ("ทำตามนี้", "lift", "; rm", "NNNNN", "\u202e")), e   # a value is never echoed
         else:
             raise AssertionError(f"accepted {change}")
     caps = {"contract": 2, "choices": {"storeys=1": {"th": "ชั้นเดียว", "level": "ok"},
@@ -208,6 +239,18 @@ def _selftest():
             assert "line 1" in str(e), e
         else:
             raise AssertionError("loaded broken JSON")
+        for body in ("[" * 100000, '{"nuea_house_spec": 1, "contract": ' + "9" * 5000 + "}", " " * (LIMIT + 1)):
+            with open(path, "w", encoding="utf-8") as f:   # deep nesting, a huge number, a huge file: a SpecError
+                f.write(body)
+            try:
+                load(tmp)
+            except SpecError:
+                pass
+            else:
+                raise AssertionError(body[:20])
+        if not any(os.path.exists(p) for p in CAPS):   # the BOQ ships this file alone: the rest checks the shipped list
+            print("selftest ok: house_spec (spec checks; capabilities.json is not shipped with this skill)")
+            return
         with open(path, "w", encoding="utf-8") as f:   # G0 on a Windows console (cp874): no UnicodeEncodeError
             json.dump(good, f, ensure_ascii=False)
         import subprocess
