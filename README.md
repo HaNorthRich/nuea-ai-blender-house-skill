@@ -36,7 +36,7 @@ Skill ตัวนี้ผมทำขึ้นมาจากคลิป EP4 
    ในโหมดปกติ Claude Code จะขอให้เรากดอนุญาตก่อนรันแต่ละคำสั่งครับ อ่านคำสั่งก่อนกด Allow ทุกครั้งนะครับ
    และ INSTALL.md สั่งให้ Claude ถามคุณก่อนติดตั้งโปรแกรมเพิ่ม
 4. ตอนจบ Claude จะบอกว่าต่อไปมีอะไรที่เราต้องทำเองครับ
-   - ใน Blender ไปที่ **Edit → Preferences → Add-ons** เปิด **MCP for Blender** แล้วกด **N** ในหน้าจอ 3D → แท็บ **MCP for Blender** → **Start MCP Server**
+   - ใน Blender ไปที่ **Edit → Preferences → Add-ons** เปิด **MCP for Blender** แล้วกด **N** ในหน้าจอ 3D → แท็บ **MCP for Blender** → กด **Connect to MCP server** จนขึ้น **Connected on localhost:9876**
    - **ปิด Claude Code ให้สนิทแล้วเปิดใหม่** เพราะ Skill กับ MCP จะโหลดตอนเปิด session ใหม่เท่านั้นครับ
    - พิมพ์ `เช็กสถานะ Blender` ถ้า Claude ตอบเวอร์ชันของ Blender ได้ ก็แปลว่าพร้อมใช้แล้วครับ
 
@@ -237,7 +237,7 @@ Skill ถอด BOQ รู้ว่าโมเดลมาจาก Skill น�
 | อาการ | ทางแก้ |
 |---|---|
 | พิมพ์สั่งแล้ว Claude ไม่รู้จัก Skill | ปิด Claude Code ให้สนิทแล้วเปิดใหม่ครับ เพราะ Skill จะโหลดตอนเริ่ม session |
-| `เช็กสถานะ Blender` แล้วตอบไม่ได้ | เปิด Blender ไว้ เปิด add-on **MCP for Blender** แล้วกด **Start MCP Server** (ขั้นที่ 0) ถ้ายังไม่ได้ ให้ Claude รัน `uvx mcp-for-blender install-addon` ใหม่ แล้วเปิด add-on อีกรอบครับ |
+| `เช็กสถานะ Blender` แล้วตอบไม่ได้ | เปิด Blender ไว้ เปิด add-on **MCP for Blender** แล้วกด **Connect to MCP server** จนขึ้น **Connected on localhost:9876** (ขั้นที่ 0) ถ้ากดแล้วยังขึ้น Not connected แปลว่ามีโปรแกรมอื่นใช้ช่อง 9876 อยู่ ปิด Blender ทุกหน้าต่างแล้วเปิดใหม่หน้าต่างเดียว ถ้ายังไม่ได้ ให้ Claude รัน `uvx mcp-for-blender install-addon` ใหม่ แล้วเปิด add-on อีกรอบครับ |
 | ส่งไฟล์ `.skp` แล้ว Claude อ่านไม่ได้ | export จาก SketchUp เป็น `.dae` `.fbx` หรือ `.obj` หรือส่งรูปแปลนที่มีขนาดแทนครับ |
 | ขนาดห้องผิดจากแปลน | แก้ที่ตารางห้องที่ Claude เขียนให้ก่อนปั้น (แบบที่ 1 ข้อ 2) จะเร็วกว่าแก้ทีหลังครับ |
 | token หมดเร็ว | ทำขั้นละ session และเปิด session ใหม่ทุกขั้นครับ |
@@ -301,7 +301,7 @@ claude mcp add --scope user blender "$(command -v uvx)" mcp-for-blender   # (pat
 # codex mcp add blender -- "$(command -v uvx)" mcp-for-blender
 ```
 
-เปิด Blender แล้วเปิด add-on และกด Start MCP Server จากนั้นเปิด Claude Code ใหม่ แล้วสั่งว่า "เช็กสถานะ Blender"
+เปิด Blender แล้วเปิด add-on และกด Connect to MCP server จากนั้นเปิด Claude Code ใหม่ แล้วสั่งว่า "เช็กสถานะ Blender"
 ถ้า Claude ตอบเวอร์ชันของ Blender ได้ แปลว่าต่อกันแล้ว Skill จะโหลดเองเมื่อสั่งงานที่เกี่ยวข้อง
 
 ## ในชุดมีอะไร

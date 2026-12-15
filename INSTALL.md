@@ -89,8 +89,15 @@ Tell the user in one line: this MCP lets Claude run Python inside their Blender;
 
 Run `claude mcp list`.
 
-- `claude` not found (some desktop-app setups have no CLI): stop, and give the user the two commands below to run
-  in a terminal once Claude Code's CLI is installed (https://claude.com/claude-code).
+- `claude` not found: common when the user has only the Claude desktop app. Its Code tab runs its own copy of
+  Claude Code and does not put `claude` on PATH. Do not stop. Ask the user, then install Claude Code's command line
+  with Anthropic's installer: macOS and Linux `curl -fsSL https://claude.ai/install.sh | bash`, Windows PowerShell `irm https://claude.ai/install.ps1 | iex` (from Git Bash:
+  `powershell -NoProfile -Command "irm https://claude.ai/install.ps1 | iex"`).
+  It lands in `~/.local/bin/claude` (Windows `%USERPROFILE%\.local\bin\claude.exe`). Still not found: use that
+  full path in place of `claude` in every command below, and ask the user before adding the folder to their user PATH (on Windows a user environment
+  variable: the desktop app does not read PowerShell profiles). The desktop Code tab also loads the servers that
+  `--scope user` writes to `~/.claude.json`, so the commands below reach it.
+  (https://code.claude.com/docs/en/troubleshoot-install, https://code.claude.com/docs/en/desktop)
 - A server whose command runs `mcp-for-blender`, or `blender-mcp` (its old PyPI name), is the one this skill uses:
   keep it as it is and go to step 5.
 - A server named `blender` that runs anything else may be a different Blender MCP: ask the user whether to replace
@@ -125,8 +132,10 @@ Tell the user what is installed (the skill folder, the Blender add-on, the `blen
 these steps:
 
 1. Open Blender → **Edit → Preferences → Add-ons**, search "MCP for Blender" and enable **Interface: MCP for
-   Blender**. In the 3D viewport press **N**, open the **MCP for Blender** tab, and click **Start MCP Server** if it
-   is not running.
+   Blender**. In the 3D viewport press **N**, open the **MCP for Blender** tab, and click **Connect to MCP server** until the panel shows **Connected on localhost:9876** (add-ons before 2.3 call the
+   button **Start MCP Server**). Still **Not connected**: port 9876 is taken. Close every Blender window, open one,
+   keep only the MCP for Blender add-on enabled (if Higgsfield's Blender add-on is installed, turn off its **Enable MCP
+   control**), then connect again.
 2. Quit Claude Code (or Codex) completely and open it again: skills and MCP servers load when a session starts.
 3. In the new session, type `เช็กสถานะ Blender`. When the link works, Claude calls the Blender MCP tool
    `get_addon_status` and answers with the Blender version.

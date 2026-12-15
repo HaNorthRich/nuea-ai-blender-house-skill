@@ -30,7 +30,7 @@ servers load when a session starts.
 
 | Part | Needs |
 |---|---|
-| modelling in the user's Blender | Blender 4.2+, `uv` (for `uvx`), the MCP for Blender server registered with the agent (`mcp-for-blender`), and its add-on enabled in Blender with **Start MCP Server** pressed |
+| modelling in the user's Blender | Blender 4.2+, `uv` (for `uvx`), the MCP for Blender server registered with the agent (`mcp-for-blender`), and its add-on enabled in Blender with **Connect to MCP server** pressed (before add-on 2.3: **Start MCP Server**) |
 | the example house and the scripts' self-checks | Blender 4.2+ only, run headless |
 
 ## Keep to these

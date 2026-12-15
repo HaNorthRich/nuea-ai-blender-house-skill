@@ -179,7 +179,7 @@ Ask which one when the request does not say.
 
 ### 0. Preflight
 - `get_addon_status` then `get_scene_info`. A protocol mismatch → the user runs `! uvx mcp-for-blender install-addon`,
-  re-enables the add-on and presses Start MCP Server. The first call right after a start can fail: retry once.
+  re-enables the add-on and presses Connect to MCP server (Start MCP Server before add-on 2.3). The first call right after a start can fail: retry once.
 - Poly Haven is a **per-scene** setting (`scene.blendermcp_use_polyhaven`), so every new .blend — and an older file
   that never used it (H2B) — starts with it off. Set it to `True` in code right after creating/opening the file (CM3).
 - Opening another file in the live session: if `bpy.data.is_dirty`, first `save_as_mainfile(filepath=<name>.unsaved-<date>.blend,
