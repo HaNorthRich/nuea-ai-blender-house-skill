@@ -244,7 +244,8 @@ def _ct_electrical(st12, st12b):
     device("EL_so", "EL_Sockets", "SO", "so")
     device("EL_hood", "EL_Hood", "HOOD", "hood")   # the user 28 Nov (E-29): the hood point over the hob
     device("EL_tv", "EL_TV", "TV", "tv")           # and the living room's TV outlet
-    device("EL_wp", "EL_SocketsWP", "WP", "wp")    # and the pump's weatherproof socket outside (on a TOP box: no flush box)
+    device("EL_wp", "EL_Pump", "PUMP", "wp")      # and the pump point: its weatherproof socket outside on a TOP box (no flush
+                                                   # box), filed as the contract's pump point as N-02's (North 16 Dec)
     device("EL_cu", "EL_LoadCentre", "LP", "cu", names=["LP1"])
     # water heater: the appliance stays EL_heater; its point gets the blank plate the take-off already counts
     h = O["EL_heater"]
@@ -482,7 +483,7 @@ def selfcheck_contract():
            for o in bpy.data.collections[f"{CT_PROJ} {cn}"].all_objects
            if o.data is not None and hasattr(o.data, "get") and o.data.get("element") == el and o.data.get("type") not in ok]
     assert not off, f"spec words the drawings do not read: {off[:6]}"
-    for n in ("EL_Lights", "EL_Switches", "EL_Sockets", "EL_LoadCentre", "EL_Heaters", "EL_Hood", "EL_TV", "EL_AC", "EL_SocketsWP"):
+    for n in ("EL_Lights", "EL_Switches", "EL_Sockets", "EL_LoadCentre", "EL_Heaters", "EL_Hood", "EL_TV", "EL_AC", "EL_Pump"):
         d = O[n].data
         names, gangs = _ct_list(d, "names"), _ct_list(d, "gangs")
         assert len(_ct_groups(O[n])) == len(names) == len(gangs), f"{n}: devices, names and gangs differ"

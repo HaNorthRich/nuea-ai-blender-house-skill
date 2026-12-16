@@ -1,0 +1,14 @@
+{
+  "nuea_house_spec": 1,
+  "contract": 2,
+  "code": "NA42",
+  "storeys": 1,
+  "roof": {"form": "hip", "cover": "cpac_tile"},
+  "features": ["hip", "ledge", "cast slab", "ground slab", "hood", "pump", "tv", "ac"],
+  "outdoor": [
+    {"key": "PORCH", "name": "เฉลียงหน้าบ้าน", "floor": "TL_FL3", "ceiling": "own board"}
+  ],
+  "outside": [],
+  "stages": ["ST00", "ST01", "ST02", "ST03", "ST04", "ST05", "ST06", "ST07", "ST08", "ST09", "ST10", "ST11", "ST12",
+             "ST12b", "ST13", "ST14", "ST16", "ST17"]
+}
