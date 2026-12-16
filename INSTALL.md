@@ -41,7 +41,7 @@ Find the Blender executable and run it with `--version`:
 | OS | Usual path |
 |---|---|
 | macOS | `/Applications/Blender.app/Contents/MacOS/Blender` |
-| Windows (Git Bash) | `/c/Program Files/Blender Foundation/Blender <version>/blender.exe`, or `where blender` |
+| Windows (Git Bash) | `/c/Program Files/Blender Foundation/Blender <version>/blender.exe` (the installer does not put Blender on the PATH, so `where blender` finds nothing: look in that folder) |
 | Linux | `command -v blender`; snap `/snap/bin/blender`; flatpak `flatpak run org.blender.Blender` |
 
 This guide calls that path BLENDER. If Blender is missing or older than 4.2, ask the user to install the current
@@ -53,8 +53,12 @@ release from https://www.blender.org/download/ and wait for them to say it is do
 
 Run `uvx --version`. If it is missing, ask, then install uv with its official installer and show the user the URL
 first: macOS `brew install uv` (or `curl -LsSf https://astral.sh/uv/install.sh | sh`), Linux the same curl line,
-Windows `winget install --id=astral-sh.uv -e`. The curl installer adds uv to the PATH in the shell profile; open a
-new shell if `uvx` is still not found.
+Windows `winget install --id=astral-sh.uv -e`. No `winget` (common on Windows 10, whose App Installer can be too old
+to have it): the user's yes above covers this route, so do not ask them to pick another one; show them
+https://astral.sh/uv/install.ps1, then run uv's own installer from Git Bash,
+`powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`, which puts `uv.exe` and `uvx.exe`
+in `%USERPROFILE%\.local\bin`. The installers add uv to the PATH for new shells only: if `uvx` is still not found,
+open a new shell or call it by its full path (`~/.local/bin/uvx`).
 
 - **Check:** `uvx --version` prints a version.
 
@@ -109,12 +113,13 @@ Otherwise register it with uvx's full path, so a Claude app started from the des
 uvx mcp-for-blender install-addon && claude mcp add --scope user blender "$(command -v uvx)" mcp-for-blender
 ```
 
-On Windows, register the path that `where uvx` prints (a `C:\…\uvx.exe` path) instead of `$(command -v uvx)`.
+On Windows, register the path that `where uvx` prints (a `C:\…\uvx.exe` path; after step 2's PowerShell installer
+`%USERPROFILE%\.local\bin\uvx.exe`) instead of `$(command -v uvx)`.
 
 - **Check:** `install-addon` printed the add-on file it wrote (`blender_mcp.py`) under the Blender version from
   step 1, and `claude mcp list` lists `blender` running `mcp-for-blender`.
 
-## 5. Proof that it works (offer it: about 2 minutes, no user input)
+## 5. Proof that it works (offer it: 2–5 minutes, no user input)
 
 Build the worked example house from an empty Blender, with every stage's selfcheck. `NA42_OUT` saves the result in
 the user's home folder, where they can open it (Windows Git Bash: `NA42_OUT="$(cygpath -m "$HOME")/na42_house.blend"`):
