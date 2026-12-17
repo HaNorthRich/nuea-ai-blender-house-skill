@@ -108,7 +108,9 @@ if GROUP == "a":   # table / take-off rows (selfcheck_elec end to end)
     rings = [sum((V(*v) for v in vs), V(0, 0, 0)) / len(vs) for vs, _ in _islands(O["EL_dl"]) if max(v[2] for v in vs) - min(v[2] for v in vs) < 0.006]
     dx = min(((l - c.x) for c in rings for r_, (rc, fl, zc) in _rooms_el().items() if rc[0] < c.x < rc[2] and rc[1] < c.y < rc[3]
               for l in _runner_gaps(r_, 0)), key=abs)
-    expect("[a] a downlight under a runner", *shift(O["EL_dl"], V(dx, 0, 0)), "under a runner")
+    moves = [shift(o, V(dx, 0, 0)) for o in (O["EL_dl"], O["EL_dl_lens"])]   # a lamp moves with its lens (16 Dec:
+    expect("[a] a downlight under a runner", lambda: [m[0]() for m in moves], lambda: [m[1]() for m in moves],
+           "under a runner")                                                   # moved alone, "no lens" was caught first)
     expect("[a] downlights back up in the board (the trim hidden, 31 ต.ค.)", *shift(O["EL_dl"], V(0, 0, 0.006)), "mm off the")
     expect("[a] the lenses slid off their rings", *shift(O["EL_dl_lens"], V(0.05, 0, 0)), "no lens")
     expect("[a] a 4×4 counted that is not drawn", *props(O["EL_box44"], count=lambda v: v + 1), "EL_box44: count")
